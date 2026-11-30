@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from chatcopilot.core import file_lock as fcntl
-import hashlib
 import json
 import os
 from chatcopilot.core import storage_files as fs
@@ -19,6 +18,11 @@ from chatcopilot.contracts.identity import ConversationIdentity, TurnIdentity
 from chatcopilot.contracts.workspace import WORKSPACE_SCOPE_GROUP_SHARED
 from chatcopilot.core.workspace_runtime import Workspace
 from chatcopilot.core.file_integrity import FileMetadataError, require_regular_file
+from chatcopilot.core.group_journal_format import (
+    encode_metadata,
+    encode_retained_records,
+    journal_content_fields,
+)
 
 _STATE_DIRNAME = ".conversation-state"
 _JOURNAL_FILENAME = "group-conversation.jsonl"
@@ -155,11 +159,10 @@ class GroupConversationJournal:
                     "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 }
             )
-            retained = _retained_records_within_limits(records)
             generation = _metadata_integer(metadata, "generation") + 1
             self._write_pair_unlocked(
                 dir_fd,
-                records=retained,
+                records=records,
                 epoch=epoch,
                 generation=generation,
             )
@@ -457,15 +460,8 @@ class GroupConversationJournal:
         metadata = self._decode_metadata(metadata_payload)
         epoch = str(metadata["epoch"])
         records = self._decode_records(journal_payload, epoch=epoch)
-        first_sequence = _record_sequence(records[0]) if records else 0
-        last_sequence = _record_sequence(records[-1]) if records else 0
-        digest = hashlib.sha256(journal_payload).hexdigest()
-        if (
-            _metadata_integer(metadata, "first_sequence") != first_sequence
-            or _metadata_integer(metadata, "last_sequence") != last_sequence
-            or _metadata_integer(metadata, "record_count") != len(records)
-            or str(metadata["journal_sha256"]) != digest
-        ):
+        expected = journal_content_fields(records, journal_payload)
+        if any(metadata[key] != value for key, value in expected.items()):
             raise GroupConversationJournalError(
                 "group_journal_pair_mismatch",
                 "group conversation journal does not match its durable metadata",
@@ -625,29 +621,21 @@ class GroupConversationJournal:
         epoch: str,
         generation: int,
     ) -> None:
-        journal_payload = _serialize_records(records)
+        retained, journal_payload = encode_retained_records(
+            records, max_records=_MAX_RECORDS, max_bytes=_MAX_JOURNAL_BYTES
+        )
         if len(journal_payload) > _MAX_JOURNAL_BYTES:
             raise GroupConversationJournalError(
                 "group_journal_record_too_large",
                 "group conversation journal record exceeds its size limit",
             )
-        first_sequence = _record_sequence(dict(records[0])) if records else 0
-        last_sequence = _record_sequence(dict(records[-1])) if records else 0
-        metadata = {
-            "schema_version": 1,
-            "epoch": epoch,
-            "generation": generation,
-            "platform": self._conversation.platform,
-            "chat_kind": self._conversation.chat_kind,
-            "chat_id": self._conversation.chat_id,
-            "first_sequence": first_sequence,
-            "last_sequence": last_sequence,
-            "record_count": len(records),
-            "journal_sha256": hashlib.sha256(journal_payload).hexdigest(),
-        }
-        metadata_payload = (
-            json.dumps(metadata, ensure_ascii=False, separators=(",", ":")) + "\n"
-        ).encode("utf-8")
+        metadata_payload = encode_metadata(
+            self._conversation,
+            epoch=epoch,
+            generation=generation,
+            records=retained,
+            journal_payload=journal_payload,
+        )
         if len(metadata_payload) > _MAX_METADATA_BYTES:
             raise GroupConversationJournalError(
                 "group_journal_metadata_too_large",
@@ -685,7 +673,7 @@ class GroupConversationJournal:
         if (
             str(verified_metadata["epoch"]) != epoch
             or _metadata_integer(verified_metadata, "generation") != generation
-            or verified_records != [dict(item) for item in records]
+            or verified_records != [dict(item) for item in retained]
         ):
             raise GroupConversationJournalError(
                 "group_journal_commit_mismatch",
@@ -965,32 +953,6 @@ def _metadata_integer(item: Mapping[str, Any], key: str) -> int:
 
 def _optional_string(value: object) -> bool:
     return value is None or isinstance(value, str)
-
-
-def _serialize_records(records: Sequence[Mapping[str, Any]]) -> bytes:
-    return "".join(
-        json.dumps(dict(item), ensure_ascii=False, separators=(",", ":")) + "\n" for item in records
-    ).encode("utf-8")
-
-
-def _retained_records_within_limits(
-    records: Sequence[Mapping[str, Any]],
-) -> list[Mapping[str, Any]]:
-    retained = list(records[-_MAX_RECORDS:])
-    serialized = [
-        (json.dumps(dict(item), ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
-        for item in retained
-    ]
-    total_bytes = sum(len(payload) for payload in serialized)
-    while len(retained) > 1 and total_bytes > _MAX_JOURNAL_BYTES:
-        retained.pop(0)
-        total_bytes -= len(serialized.pop(0))
-    if total_bytes > _MAX_JOURNAL_BYTES:
-        raise GroupConversationJournalError(
-            "group_journal_record_too_large",
-            "group conversation journal record exceeds its size limit",
-        )
-    return retained
 
 
 def _select_context_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:

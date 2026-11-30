@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from chatcopilot.application import conversation_journal as application_journal
 from chatcopilot.contracts.identity import ConversationIdentity, TurnIdentity
 from chatcopilot.contracts.workspace import WORKSPACE_SCOPE_GROUP_SHARED
 from chatcopilot.middleware.acp import group_conversation as journal_module
@@ -19,6 +20,11 @@ from chatcopilot.core.workspace_runtime import Workspace
 
 _GROUP_ID = "31001"
 _ACTOR_ID = "21001"
+
+
+@pytest.fixture(params=(journal_module, application_journal), ids=("acp", "application"))
+def journal_api(request: pytest.FixtureRequest):
+    return request.param
 
 
 def _conversation() -> ConversationIdentity:
@@ -173,10 +179,11 @@ def test_latest_sequence_must_match_durable_metadata(tmp_path: Path) -> None:
 def test_bounded_pruning_keeps_sequence_and_generation_monotonic(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    journal_api,
 ) -> None:
-    monkeypatch.setattr(journal_module, "_MAX_RECORDS", 3)
+    monkeypatch.setattr(journal_api, "_MAX_RECORDS", 3)
     workspace = _workspace(tmp_path)
-    journal = GroupConversationJournal(workspace, _conversation())
+    journal = journal_api.GroupConversationJournal(workspace, _conversation())
     for index in range(1, 6):
         assert _append(journal, index) == index
 
@@ -187,7 +194,7 @@ def test_bounded_pruning_keeps_sequence_and_generation_monotonic(
     assert metadata["last_sequence"] == 5
     assert metadata["record_count"] == 3
 
-    reopened = GroupConversationJournal(workspace, _conversation())
+    reopened = journal_api.GroupConversationJournal(workspace, _conversation())
     assert _append(reopened, 6) == 6
     assert [item["sequence"] for item in _records(reopened)] == [4, 5, 6]
     assert _metadata(reopened)["generation"] == 6
@@ -196,9 +203,10 @@ def test_bounded_pruning_keeps_sequence_and_generation_monotonic(
 def test_byte_bounded_pruning_drops_oldest_utf8_record(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    journal_api,
 ) -> None:
     workspace = _workspace(tmp_path)
-    journal = GroupConversationJournal(workspace, _conversation())
+    journal = journal_api.GroupConversationJournal(workspace, _conversation())
     emoji_text = "🙂" * 500
     assert (
         journal.append(
@@ -211,7 +219,7 @@ def test_byte_bounded_pruning_drops_oldest_utf8_record(
     one_record_payload = journal.path.read_bytes()
     byte_limit = len(one_record_payload)
     assert len(one_record_payload.decode("utf-8")) * 2 < byte_limit
-    monkeypatch.setattr(journal_module, "_MAX_JOURNAL_BYTES", byte_limit)
+    monkeypatch.setattr(journal_api, "_MAX_JOURNAL_BYTES", byte_limit)
 
     assert (
         journal.append(
@@ -222,27 +230,30 @@ def test_byte_bounded_pruning_drops_oldest_utf8_record(
         == 2
     )
 
-    assert len(journal.path.read_bytes()) <= byte_limit
+    payload = journal.path.read_bytes()
+    assert len(payload) == byte_limit
     assert [item["sequence"] for item in _records(journal)] == [2]
     metadata = _metadata(journal)
     assert metadata["first_sequence"] == 2
     assert metadata["last_sequence"] == 2
     assert metadata["record_count"] == 1
-    reopened = GroupConversationJournal(workspace, _conversation())
+    assert metadata["journal_sha256"] == hashlib.sha256(payload).hexdigest()
+    reopened = journal_api.GroupConversationJournal(workspace, _conversation())
     assert reopened.context_since(0)[1] == 2
 
 
 def test_single_record_over_byte_limit_preserves_pair_and_reopens(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    journal_api,
 ) -> None:
     workspace = _workspace(tmp_path)
-    journal = GroupConversationJournal(workspace, _conversation())
+    journal = journal_api.GroupConversationJournal(workspace, _conversation())
     original_journal = journal.path.read_bytes()
     original_metadata = journal.metadata_path.read_bytes()
-    monkeypatch.setattr(journal_module, "_MAX_JOURNAL_BYTES", 512)
+    monkeypatch.setattr(journal_api, "_MAX_JOURNAL_BYTES", 512)
 
-    with pytest.raises(GroupConversationJournalError) as caught:
+    with pytest.raises(journal_api.GroupConversationJournalError) as caught:
         journal.append(
             identity=_identity(1),
             user_text="🙂" * 500,
@@ -252,27 +263,28 @@ def test_single_record_over_byte_limit_preserves_pair_and_reopens(
     assert caught.value.code == "group_journal_record_too_large"
     assert journal.path.read_bytes() == original_journal
     assert journal.metadata_path.read_bytes() == original_metadata
-    reopened = GroupConversationJournal(workspace, _conversation())
+    reopened = journal_api.GroupConversationJournal(workspace, _conversation())
     assert reopened.context_since(0) == ("", 0)
 
 
 def test_oversized_new_metadata_preserves_pair_before_any_replace(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    journal_api,
 ) -> None:
-    journal = GroupConversationJournal(_workspace(tmp_path), _conversation())
-    monkeypatch.setattr(journal_module, "_MAX_RECORDS", 1)
+    journal = journal_api.GroupConversationJournal(_workspace(tmp_path), _conversation())
+    monkeypatch.setattr(journal_api, "_MAX_RECORDS", 1)
     for index in range(1, 10):
         assert _append(journal, index) == index
     original_journal = journal.path.read_bytes()
     original_metadata = journal.metadata_path.read_bytes()
     monkeypatch.setattr(
-        journal_module,
+        journal_api,
         "_MAX_METADATA_BYTES",
         len(original_metadata),
     )
 
-    with pytest.raises(GroupConversationJournalError) as caught:
+    with pytest.raises(journal_api.GroupConversationJournalError) as caught:
         _append(journal, 10)
 
     assert caught.value.code == "group_journal_metadata_too_large"
@@ -367,14 +379,13 @@ def test_commit_fsyncs_files_and_state_directory_and_leaves_no_temp_files(
 
 
 def test_full_exchange_survives_reopen_while_context_is_bounded(tmp_path):
-    from chatcopilot.application.conversation_journal import GroupConversationJournal as GatewayJournal
     workspace = _workspace(tmp_path)
-    journal = GatewayJournal(workspace, _conversation())
+    journal = application_journal.GroupConversationJournal(workspace, _conversation())
     user = "问" * 40_000
     assistant = "答" * 100_000
     identity = _identity(100)
     sequence = journal.append(identity=identity, user_text=user, assistant_text=assistant, exchange_id="outbound_budget_test")
-    reopened = GatewayJournal(workspace, _conversation())
+    reopened = application_journal.GroupConversationJournal(workspace, _conversation())
     assert _records(reopened)[0]["user_text"] == user
     assert _records(reopened)[0]["assistant_text"] == assistant
     assert reopened.append(identity=identity, user_text=user, assistant_text=assistant, exchange_id="outbound_budget_test") == sequence

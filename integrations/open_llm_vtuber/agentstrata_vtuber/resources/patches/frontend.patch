@@ -102,12 +102,12 @@ diff --git a/src/renderer/src/components/electron/desktop-bubble.tsx b/src/rende
 new file mode 100644
 --- /dev/null
 +++ b/src/renderer/src/components/electron/desktop-bubble.tsx
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,76 @@
 +import { useEffect, useState } from 'react';
 +import { LAppDelegate } from '../../../WebSDK/src/lappdelegate';
 +import { desktop } from '@/services/desktop-state';
 +
-+type Anchor = {x: number; y: number};
++type Anchor = {x: number; y: number; modelBounds?: {left: number; top: number; right: number}};
 +const placed = new WeakSet<object>();
 +function bounds() {
 +  const adapter = (window as any).getLAppAdapter?.();
@@ -145,7 +145,11 @@ new file mode 100644
 +          position.y+b.view._deviceToScreen.transformY(dy*factor)-b.view._deviceToScreen.transformY(0));
 +        placed.add(b.model);
 +      }
-+      setAnchor({x:Math.max(180,Math.min(window.innerWidth-180,(b.left+b.right)/2)),y:Math.max(100,b.top-12)});
++      setAnchor({
++        x: Math.max(180, Math.min(window.innerWidth - 180, (b.left + b.right) / 2)),
++        y: Math.max(100, b.top - 12),
++        modelBounds: {left: b.left, top: b.top, right: b.right},
++      });
 +    };
 +    const timer=setInterval(tick,100);return()=>clearInterval(timer);
 +  },[]);
@@ -178,15 +182,47 @@ new file mode 100644
 diff --git a/src/renderer/src/components/electron/input-subtitle.tsx b/src/renderer/src/components/electron/input-subtitle.tsx
 --- a/src/renderer/src/components/electron/input-subtitle.tsx
 +++ b/src/renderer/src/components/electron/input-subtitle.tsx
-@@ -15,6 +15,7 @@
+@@ -15,7 +15,39 @@
  import { useInputSubtitle } from '@/hooks/electron/use-input-subtitle';
  import { useDraggable } from '@/hooks/electron/use-draggable';
  import { inputSubtitleStyles } from './electron-style';
 +import { DesktopBubble, usePetAnchor } from './desktop-bubble';
  import { useMode } from '@/context/mode-context';
++
++function petPanelLayout(anchor: ReturnType<typeof usePetAnchor>) {
++  const gutter = 12;
++  const {innerWidth, innerHeight} = window;
++  const bounds = anchor.modelBounds;
++  const above = Math.min(innerHeight - gutter, bounds ? bounds.top - gutter : anchor.y);
++  const leftRoom = bounds ? bounds.left - 2 * gutter : 0;
++  const rightRoom = bounds ? innerWidth - bounds.right - 2 * gutter : 0;
++  const sideRoom = Math.max(leftRoom, rightRoom);
++  const beside = bounds && above < 144 && sideRoom >= 240;
++  const width = Math.min(400, innerWidth - 2 * gutter, beside ? sideRoom : 400);
++  const halfWidth = width / 2;
++  let center = bounds ? (bounds.left + bounds.right) / 2 : anchor.x;
++  if (beside) {
++    center = leftRoom >= rightRoom ? bounds.left - gutter - halfWidth : bounds.right + gutter + halfWidth;
++  }
++  const height = beside ? innerHeight - 2 * gutter : Math.max(0, above - gutter);
++  return {
++    width,
++    style: {
++      position: 'fixed' as const,
++      left: Math.min(innerWidth - gutter - halfWidth, Math.max(gutter + halfWidth, center)),
++      top: beside ? gutter : undefined,
++      bottom: beside ? 'auto' : innerHeight - above,
++      alignItems: 'flex-start',
++      maxHeight: height,
++      overflowY: 'auto' as const,
++    },
++    messageHeight: Math.max(32, Math.min(200, height - 110)),
++  };
++}
  
  export function InputSubtitle() {
-@@ -46,7 +47,8 @@
+   const {
+@@ -46,7 +78,8 @@
      componentId: 'input-subtitle',
    });
  
@@ -196,22 +232,43 @@ diff --git a/src/renderer/src/components/electron/input-subtitle.tsx b/src/rende
  
    const handleClose = useCallback(() => {
      if (isPet) {
-@@ -84,13 +86,14 @@
+@@ -84,18 +117,21 @@
      };
    }, [isPet, handleClose]);
  
 -  if (!isVisible) return null;
 +  if (!isVisible) return <DesktopBubble anchor={anchor} text={lastAIMessage || ''} aiState={aiState} />;
++
++  const panel = isPet && (window as any).agentstrataDesktop ? petPanelLayout(anchor) : null;
  
    return (
      <Box
        ref={elementRef}
        {...inputSubtitleStyles.container}
        {...inputSubtitleStyles.draggableContainer(isDragging)}
-+      style={(window as any).agentstrataDesktop ? {left: anchor.x, top: Math.max(16, Math.min(window.innerHeight - 240, anchor.y)), bottom: 'auto'} : undefined}
++      style={panel?.style}
        onMouseDown={handleMouseDown}
        onMouseEnter={handleMouseEnter}
        onMouseLeave={handleMouseLeave}
+     >
+-      <Box {...inputSubtitleStyles.box}>
++      <Box {...inputSubtitleStyles.box} style={panel ? {width: panel.width} : undefined}>
+         <IconButton
+           aria-label="Close subtitle"
+           onClick={handleClose}
+@@ -108,6 +144,12 @@
+           <VStack
+             minH={lastAIMessage ? '32px' : '0px'}
+             {...inputSubtitleStyles.messageStack}
++            style={panel ? {
++              maxHeight: panel.messageHeight,
++              overflowY: 'auto',
++              overflowWrap: 'anywhere',
++              justifyContent: 'flex-start',
++            } : undefined}
+           >
+             {lastAIMessage && (
+               <Text {...inputSubtitleStyles.messageText}>
 diff --git a/src/renderer/src/components/footer/footer.tsx b/src/renderer/src/components/footer/footer.tsx
 --- a/src/renderer/src/components/footer/footer.tsx
 +++ b/src/renderer/src/components/footer/footer.tsx

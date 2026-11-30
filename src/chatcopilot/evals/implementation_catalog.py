@@ -97,6 +97,7 @@ _CASE_IMPLEMENTATIONS: dict[tuple[str, str], tuple[str, ...]] = {
         "chatcopilot.evals.qq_flow_scenarios",
         "chatcopilot.botspec.session_env",
         "chatcopilot.core.allowlists",
+        "chatcopilot.core.group_journal_format",
         "chatcopilot.core.persona_control",
         "chatcopilot.core.persistent_state",
         "chatcopilot.core.session_env_store",
