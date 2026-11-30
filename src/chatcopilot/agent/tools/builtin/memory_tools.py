@@ -10,14 +10,15 @@ from chatcopilot.core.workspace_context import resolve_persistent_state
 from chatcopilot.contracts.persistent_state import MEMORY_MAX_ITEM_CHARS, MEMORY_SECTIONS
 from chatcopilot.contracts.tool_packs import static_tool_provider
 from chatcopilot.contracts.tools import ToolContext, ToolDef, ToolResult, object_schema
-from chatcopilot.core.memory_intent import classify_memory_intent
+from chatcopilot.core.memory_intent import classify_memory_intent, declines_memory_save, memory_scope_for_request
 from chatcopilot.core.memory_policy import evaluate_memory_content
 from chatcopilot.external_tools.shared.spec_helpers import require_arg
 
 
 def _persistent_state(ctx: ToolContext | None):
     state = ctx.persistent_state if ctx is not None else None
-    return state if state is not None else resolve_persistent_state()
+    state = state if state is not None else resolve_persistent_state()
+    return state.memory_for_request(ctx.request_text) if ctx and ctx.request_text else state
 
 
 def _caller_is_owner(ctx: ToolContext | None) -> bool:
@@ -58,6 +59,7 @@ def _record_payload(record) -> dict[str, Any]:
         "section": record.section,
         "version": record.version,
         "origin": record.origin,
+        "recorded_at": record.created_at,
         "updated_at": record.updated_at,
         "status": record.status,
     }
@@ -91,7 +93,15 @@ def _handler_read_memory(args: Dict[str, Any], ctx: ToolContext) -> ToolResult:
 def _handler_append_memory(args: Dict[str, Any], ctx: ToolContext) -> ToolResult:
     memory_text = require_arg(args, "text").strip()
     section = (args.get("section") or "facts").strip() or "facts"
+    if declines_memory_save(ctx.request_text):
+        return ToolResult(ok=False, error="当前发言要求跳过记忆写入。", stage="validation")
     state = _persistent_state(ctx)
+    if state.memory_scope == "group" and memory_scope_for_request(memory_text, is_group=True) == "group_member":
+        return ToolResult(ok=False, error="群成员个人条目须来自当前发言人本人的记忆请求。", stage="validation")
+    if (state.memory_scope == "group_member" or section == "episodes") and (
+        classify_memory_intent(ctx.request_text) != "append" or not _append_request_bound(ctx.request_text, memory_text)
+    ):
+        return ToolResult(ok=False, error="请从当前明确记忆请求中选取原文片段。", stage="validation")
     if ctx.request_text and classify_memory_intent(ctx.request_text) == "append":
         request_decision = evaluate_memory_content(
             ctx.request_text, scope=state.memory_scope
@@ -259,7 +269,7 @@ TOOLS: List[ToolDef] = [
         access="member",
         name="read_memory",
         disclosure="direct",
-        summary="按当前可信群或私聊身份读取记忆。可按关键词查询或条目 ID 读取，不能指定其它身份。",
+        summary="读取本次请求所指的记忆。群内“我的记忆”对应发言人在本群的条目。可按关键词或 ID 查询。",
         input_schema=object_schema({
             "query": {"type": "string", "description": "本地关键词或短语"},
             "item_id": {"type": "string", "description": "上次查询返回的条目 ID"},
@@ -277,6 +287,7 @@ TOOLS: List[ToolDef] = [
         disclosure="direct",
         summary=(
             "保存当前发言中未来可复用的原文片段到当前可信群或私聊记忆。"
+            "具体经历或里程碑用 episodes。群内个人请求绑定当前发言人。"
             "明确要求记住时立即调用；不要保存秘密、群内个人隐私、临时任务、"
             "人格或权限指令。自动提炼由宿主处理。"
         ),

@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, Iterator
 from chatcopilot.core.file_integrity import FileMetadataError, require_regular_file
+from chatcopilot.core.memory_intent import memory_scope_for_request
 
 from chatcopilot.contracts.persistent_state import (
     PERSONA_INITIAL_TEMPLATE,
@@ -51,6 +52,16 @@ class FilesystemPersistentConversationState:
     def memory_scope(self) -> str:
         return "group" if self._is_group() else "user"
 
+    def _member_state(self) -> _GroupMemberMemory:
+        return _GroupMemberMemory(
+            workspace_root=self.workspace_root, workspace=self.workspace, platform=self.platform,
+        )
+
+    def memory_for_request(self, text: str) -> FilesystemPersistentConversationState:
+        if self.memory_scope == "group" and memory_scope_for_request(text, is_group=True) == "group_member":
+            return self._member_state()
+        return self
+
     def persona_layers(self) -> tuple[tuple[str, str], ...]:
         scopes = ("global", "group") if self._is_group() else ("global", "user")
         layers: list[tuple[str, str]] = []
@@ -89,7 +100,13 @@ class FilesystemPersistentConversationState:
         return self._memory_store().snapshot(offset=offset, limit=limit)
 
     def memory_context(self, query: str = "") -> str:
-        return self._memory_store().context(query)
+        from chatcopilot.core.memory_records import render_memory_context
+
+        records = self._memory_store().context_records(query)
+        member_records = ()
+        if self.memory_scope == "group" and self.workspace.user_id:
+            member_records = self._member_state()._memory_store().context_records(query)
+        return render_memory_context(records, member_records)
 
     def memory_search(self, query: str, *, limit: int = 5, offset: int = 0):
         return self._memory_store().search(query, limit=limit, offset=offset)
@@ -161,6 +178,12 @@ class FilesystemPersistentConversationState:
         )
 
     def _identity_digest(self, scope: str) -> str:
+        if scope == "group_member":
+            group = str(self.workspace.chat_id or "").strip()
+            actor = str(self.workspace.user_id or "").strip()
+            if not group or not actor or not self._is_group():
+                raise PersistentStateSecurityError("本群成员记忆需要已验证的群和发送者身份")
+            return hashlib.sha256("\0".join((self.platform, scope, group, actor)).encode()).hexdigest()
         if scope == "group":
             stable_id = str(self.workspace.chat_id or "").strip()
             kind = "group"
@@ -355,6 +378,12 @@ class FilesystemPersistentConversationState:
             raise PersistentStateSecurityError(
                 "持久状态文件的类型、owner、链接或权限不安全"
             ) from exc
+
+
+class _GroupMemberMemory(FilesystemPersistentConversationState):
+    @property
+    def memory_scope(self) -> str:
+        return "group_member"
 
 
 def _insert_line_under_section(body: str, header: str, new_line: str) -> str:

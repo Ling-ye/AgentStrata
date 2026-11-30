@@ -63,7 +63,7 @@ def evaluate_memory_content(text: str, *, scope: str) -> MemoryContentDecision:
             False,
             "人格、角色、授权或系统规则不能通过记忆修改。",
         )
-    if scope == "group" and _GROUP_PRIVATE_PATTERN.search(text):
+    if scope in {"group", "group_member"} and _GROUP_PRIVATE_PATTERN.search(text):
         return MemoryContentDecision(
             False,
             "群记忆只能保存适合向当前群公开的内容。",

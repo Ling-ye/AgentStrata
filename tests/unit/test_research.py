@@ -343,7 +343,7 @@ def test_search_runner_upgrades_javascript_shell_to_browser() -> None:
     assert payload["results"][0]["pages"][0]["actual_source"] == "playwright"
 
 
-def test_cross_check_uses_searxng_after_tavily_fallback() -> None:
+def test_cross_check_does_not_count_searxng_again_after_tavily_fallback() -> None:
     llm = _FakeLLM(
         json.dumps(
             {
@@ -388,10 +388,10 @@ def test_cross_check_uses_searxng_after_tavily_fallback() -> None:
     )
     payload = result.data
 
-    assert payload["ok"] is True
-    assert payload["actual_sources"] == ["tavily:fallback_searxng", "searxng"]
-    assert payload["limits"]["cross_check_completed"] is True
-    assert len(secondary_calls) == 1
+    assert payload["ok"] is False and payload["limits"]["partial"]
+    assert payload["actual_sources"] == ["tavily:fallback_searxng"]
+    assert payload["limits"]["cross_check_completed"] is False
+    assert secondary_calls == []
 
 
 def test_runtime_hides_internal_information_tools_when_research_enabled() -> None:

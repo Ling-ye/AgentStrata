@@ -43,7 +43,15 @@ Bot 指令、人格、历史和原请求通过 user 输入投递。开始与续�
 
 ## 人格与会话记忆独立授权
 
-BotSpec 只通过 `tools.packs: persona.control` 向 Owner 主 Agent 注入 session-bound `persona_manage`；自然语言与 `/persona` 原样进入主 Agent，不得恢复 `PersonaCandidateDetector`、解释器、命令 parser 或宿主前置短路，也不得把该工具投影给 subagent。Registry 可见性和 handler 都复检真实 Owner；`set/append/research` 的草案要求直接取自当前可信 `ToolContext.request_text`，不接受模型重复填写 requirement；`global` 由主 Agent 根据当前明确要求选择，不用关键词名单判定，模型不能提供 actor/chat/path/receipt。所有非清空人格操作的完整 Markdown 只由 `PersonaDraftAgent` 生成；宿主不得拼接人格正文，`append` 也必须读取当前层后由 Agent 生成完整替换文档。命名人物由 Agent 使用统一搜索自行查询、消歧并选择实际使用来源，再做唯一一次原子 `set`；无歌词专用 schema、候选库或响应装饰器。明确更新或清空可直接写；只在需求或作用域不清楚时设置 `defer_confirmation=true`，建立绑定真实 actor/chat/scope/hash/TTL 的提案；只有当前真实 raw user text 精确等于 `/persona confirm` 才能确认，cancel 可自然语言。只有 `ToolResult.data.committed=true` 和其中真实 mutation receipt 才能声称已保存或清空；写后 PromptPlan 刷新失败仍必须如实保留 committed receipt。群聊按 `global → group`、私聊按 `global → user` 加载，群内 show 只返回状态/哈希；非 Owner 不能读取或修改。Owner 要求的模仿强度不自动弱化，persona 和网页证据仍不能改变 transport 身份、角色、准入、scope、路径、工具、凭据或执行事实。当前私聊发送者或当前群的长期记忆存为受保护的条目库；只把有界的稳定决定与当前问题相关条目作为不可信历史数据注入。准入成员可以读取和追加当前作用域记忆，Owner 可以更正或删除单条、清空当前作用域。群聊和私聊都可从当前已准入用户发言自动提炼；群聊仅接受明确属于全群的事实或决定。自动候选必须包含当前发言中的原文片段，通过秘密与群隐私校验；新证据可让旧条目退出有效召回，但普通成员的主动删除请求不能借此执行。记忆仍不能改变人格、角色、权限或系统规则。权威新库位于 `.conversation-state/persistent/memory/{group,user}/<digest>/memory.db`，旧 `MEMORY.md` 不再读取；停机归档流程见[记忆条目规格](../../specs/conversation-memory-records/spec.md)。
+BotSpec 只通过 `tools.packs: persona.control` 向 Owner 主 Agent 注入 session-bound `persona_manage`；自然语言与 `/persona` 原样进入主 Agent，不得恢复 `PersonaCandidateDetector`、解释器、命令 parser 或宿主前置短路，也不得把该工具投影给 subagent。Registry 可见性和 handler 都复检真实 Owner；`set/append/research` 的草案要求直接取自当前可信 `ToolContext.request_text`，不接受模型重复填写 requirement；`global` 由主 Agent 根据当前明确要求选择，不用关键词名单判定，模型不能提供 actor/chat/path/receipt。所有非清空人格操作的完整 Markdown 只由 `PersonaDraftAgent` 生成；宿主不得拼接人格正文，`append` 也必须读取当前层后由 Agent 生成完整替换文档。命名人物由 Agent 使用统一搜索自行查询、消歧并选择实际使用来源，再做唯一一次原子 `set`；无歌词专用 schema、候选库或响应装饰器。明确更新或清空可直接写；只在需求或作用域不清楚时设置 `defer_confirmation=true`，建立绑定真实 actor/chat/scope/hash/TTL 的提案；只有当前真实 raw user text 精确等于 `/persona confirm` 才能确认，cancel 可自然语言。只有 `ToolResult.data.committed=true` 和其中真实 mutation receipt 才能声称已保存或清空；写后 PromptPlan 刷新失败仍必须如实保留 committed receipt。群聊按 `global → group`、私聊按 `global → user` 加载，群内 show 只返回状态/哈希；非 Owner 不能读取或修改。Owner 要求的模仿强度不自动弱化，persona 和网页证据仍不能改变 transport 身份、角色、准入、scope、路径、工具、凭据或执行事实。
+
+### 短期、长期与情景记忆
+
+QQ 的短期上下文同时包含群内已确认的共享对话增量，以及按会话和发言人保存的最近一次已确认问答。明确接续上文时，Application 取这位发言人自己的上一问辅助召回，并把问答摘录放在 PromptPlan 的不可信历史分区。每段至多 1,200 字符，actor 被逐出时释放。独立新话题不加入这份摘录。
+
+长期记忆分为私聊、本群共享和本群当前发言人三个作用域。群内说“记住本群默认周日开会”写入共享库，说“记住我偏好简短回答”写入自己的群成员库。“我的记忆有哪些”可查当前个人条目。作用域由当前请求和宿主采信的群、发送者身份绑定。机器人在群里回复时同群成员都能看到回复，存入群成员库的内容仍须适合在本群使用。群消息不会调入私聊库。
+
+稳定事实、决定和来源按既有类别保存。情景条目 `episodes` 保存用户自述的具体经历或里程碑，召回时显示原文与记录时间。按主题提问可命中相关条目，问“我上次做了什么”会补充最近的情景。自动提炼只接受当前已准入发言中的原文片段，并检查秘密和群内隐私。成员可查、可追加，Owner 可更正、删除和清空绑定的作用域。受保护 SQLite 库位于 `.conversation-state/persistent/memory/{user,group,group_member}/<digest>/memory.db`。三类库独立，旧版 Markdown 记忆的停机归档见[记忆条目规格](../../specs/conversation-memory-records/spec.md)。
 
 人格正文统一使用 32 KiB UTF-8 文件预算（含规范化后的末尾换行）；草案生成、写入和加载使用同一限制，不再另设 2,000 字符门槛。完整当前人格传给草案 Agent，避免更新时丢失后半部分。
 
@@ -69,6 +77,8 @@ BotSpec 只通过 `tools.packs: persona.control` 向 Owner 主 Agent 注入 sess
 启用 `agents.unified_search.enabled` 后，主 Agent 只调用 `search_information`；`web_fetch_page` / `browse_dynamic_page` 仅供该入口内部使用。URL、显式来源、quick、standard 单实体和 thorough 单实体请求由脚本路由；只有 thorough 多实体比较调用路由 LLM。结果先由脚本做 canonical URL/标题去重、来源权重与时间稳定排序；只有 thorough 多来源结果调用 LLM 做语义冲突和事实合并。所有结果记录 `decision_source` / `decision_reason`。Web 源三级降级：Tavily → Brave → SearXNG。
  - **直接搜索执行**：`agents.unified_search.providers` 按顺序声明 `id / kind / enabled / endpoint / credential_env / timeout_seconds / max_results`。Tavily、Brave 与 SearXNG 由有界进程内 HTTP client 执行，账号态或垂直来源继续直接调用 search-only MCP tool；两者都跳过 subagent LLM 并共享 `SearchCircuitBreaker`、deadline、结果归一化与多源降级。凭据 provider 只允许审核过的官方 HTTPS endpoint，SearXNG 只允许回环 endpoint，redirect 不得携带 credential。
  - **显式来源约束**：用户点名小红书 / XHS / Xiaohongshu 时，`SearchRequest` 归一为 `source_hints=["experience"]`，router 只保留显式来源，避免静默回退到通用网页搜索。
+ - **中文查询与网页证据**。中文连续文本按相邻双字匹配，中英混合查询同时保留英文词。来源相同的结果优先按相关度、再按可用日期排序。快速网页查询直接返回链接和摘要，标准与深入查询去除追踪参数导致的重复链接后再读正文。内联页面保留 URL 和摘要，完整正文可通过结果引用回读。
+ - **空结果与交叉核实**。直接搜索源没有可用条目时按配置顺序尝试下一源。全部为空时报告无结果。网页交叉核实要求不同实际来源带回有差异的页面链接，两个引擎命中同一页，或引擎回退后又命中自己，都只能报告部分完成。是否支持具体结论仍由 Agent 阅读证据判断。
  - **完整结果与预览**：预览仍按条目与字符预算压缩；已收集、去重排序后的完整结果存入当前 actor 的会话结果缓存，通过 `result_ref` 和 `read_tool_result` 分页读取。来源的相关性过滤与 HTTP 容量校验仍生效；缓存关闭或淘汰后明确返回引用失效，不自动重放搜索。
  - **网页全文**：静态抓取最多读取 2 MiB 响应字节，HTTP 等待 60 秒，超限明确失败，不把
    响应前缀称为完整正文。提取正文与模型预览分别保存；`max_chars` 只控制预览，允许 1 到

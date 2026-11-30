@@ -232,7 +232,8 @@ class SearchRouter:
                 urls=request.urls if source == "url" else (),
                 required_fields=request.required_fields,
                 read_strategy=(
-                    "static_then_browser" if source == "url" else "search_then_read"
+                    "static_then_browser" if source == "url" else
+                    "search_only" if source == "web" and request.depth == "quick" else "search_then_read"
                 ),
             )
             for source in sources[:max_steps]

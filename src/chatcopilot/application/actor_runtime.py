@@ -10,6 +10,7 @@ import asyncio
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 import hashlib
+import json
 import logging
 from pathlib import Path
 import threading
@@ -17,6 +18,7 @@ from weakref import WeakKeyDictionary
 from typing import Any, cast
 
 from chatcopilot.agent.context.prompt_plan import PromptBuildInput, PromptPlanBuilder
+from chatcopilot.agent.context.topic import explicit_topic_relation
 from chatcopilot.agent.persona import PersonaToolPort, build_persona_provider
 from chatcopilot.agent.rag import CompositeRetriever, Retriever, WikiRetriever
 from chatcopilot.agent.runtime import AgentRuntime
@@ -363,44 +365,38 @@ class ActorSessionFactory:
             )
         )
 
-    def commit_group_exchange(
+    def commit_visible_exchange(
         self,
         *,
         state: ActorExecutionState,
         identity: TurnIdentity,
         user_text: str,
         assistant_text: str,
+        remember_turn: bool,
         exchange_id: str | None = None,
-    ) -> ActorExecutionState:
+    ) -> bool:
         workspace = state.workspace
-        if workspace is None or workspace.scope != WORKSPACE_SCOPE_GROUP_SHARED:
-            return state
+        sequence = state.journal_cursor
         try:
-            journal = self._journal_for(
-                cast(Workspace, workspace),
-                state.principal,
-            )
-            sequence = journal.append(
-                identity=identity,
-                user_text=user_text,
-                assistant_text=assistant_text,
-                exchange_id=exchange_id,
-            )
-            current = self.session_manager.get_actor(state.key)
-            base = (
-                current
-                if current is not None and current.principal == state.principal
-                else state
-            )
-            updated = replace(base, journal_cursor=max(base.journal_cursor, sequence))
-            self._store_actor(updated)
-            return updated
+            if workspace is not None and workspace.scope == WORKSPACE_SCOPE_GROUP_SHARED:
+                journal = self._journal_for(cast(Workspace, workspace), state.principal)
+                sequence = journal.append(identity=identity, user_text=user_text,
+                                          assistant_text=assistant_text, exchange_id=exchange_id)
         except Exception as exc:
             self._evict_key(state.key)
             raise ActorRuntimeError(
                 "group_journal_commit_failed",
                 "The shared conversation exchange could not be committed",
             ) from exc
+        current = self.session_manager.get_actor(state.key)
+        if current is None or current.agent_session is not state.agent_session:
+            return False
+        recent = current.last_exchange
+        if remember_turn:
+            recent = (_exchange_excerpt(user_text), _exchange_excerpt(assistant_text))
+        self._store_actor(replace(current, journal_cursor=max(current.journal_cursor, sequence),
+                                  last_exchange=recent))
+        return remember_turn
 
     def evict(self, key: ActorSessionKey) -> ActorExecutionState | None:
         return self._evict_key(key)
@@ -671,12 +667,21 @@ class ActorTurnExecutor:
                 capabilities = getattr(agent_session, "capabilities", None)
                 selected_model = state.one_shot_model_selection or state.model_selection
                 binding = self.factory.bind_workspace(request.principal)
+                history = state.turn_context
+                memory_query = request.canonical_text
+                if (state.last_exchange and not (request.metadata or {}).get("scheduled_research")
+                        and explicit_topic_relation(memory_query) == "related"):
+                    previous_user, previous_reply = state.last_exchange
+                    history += "\n\n## 当前发言人最近一次已确认的问答\n" + json.dumps(
+                        {"user": previous_user, "assistant": previous_reply}, ensure_ascii=False,
+                    )
+                    memory_query += "\n" + previous_user
                 selected_prompt = self.factory._build_prompt_input(
                     session_id=request.session_id,
                     principal=request.principal,
                     binding=binding,
-                    conversation_journal=state.turn_context,
-                    memory_query=request.canonical_text,
+                    conversation_journal=history,
+                    memory_query=memory_query,
                 )
                 agent_session.update_context(PromptPlanBuilder().build(replace(
                     selected_prompt,
@@ -766,13 +771,17 @@ class ActorTurnExecutor:
             state = pending.state
             if state is None:
                 raise ActorRuntimeError("actor_exchange_discarded", "Exchange has already been discarded")
-            self.factory.commit_group_exchange(
+            retained = self.factory.commit_visible_exchange(
                 state=state, identity=_turn_identity(request), user_text=request.canonical_text,
-                assistant_text=outcome.result.final_text, exchange_id=outbound_id)
+                assistant_text=outcome.result.final_text, exchange_id=outbound_id,
+                remember_turn=(self.factory.tool_allowlist(principal) is None
+                               and not (request.metadata or {}).get("scheduled_research")
+                               and outcome.result.stop_reason not in {"runtime_error", "llm_error"}))
             pending.delivered = delivered
             pending.state = None
             stage.complete({"action": "committed" if state.workspace is not None and state.workspace.scope == WORKSPACE_SCOPE_GROUP_SHARED else "not_applicable",
-                            "outbound_id": outbound_id, "receipt_id": receipt.receipt_id})
+                            "outbound_id": outbound_id, "receipt_id": receipt.receipt_id,
+                            "short_term_retained": retained})
             return outcome
 
     def discard_exchange(self, request: PreparedTurn, outcome: TurnOutcome) -> None:
@@ -798,6 +807,11 @@ class ActorTurnExecutor:
                 self.factory.evict(state.key)
                 pending.state = None
         self._exchanges.clear()
+
+
+def _exchange_excerpt(text: str) -> str:
+    # Preserve the conclusion at the end of a long reply as well as its subject.
+    return text if len(text) <= 1200 else text[:599] + " … " + text[-598:]
 
 
 def _turn_identity(request: PreparedTurn) -> TurnIdentity:

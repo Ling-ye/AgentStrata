@@ -5,6 +5,7 @@ import json
 from typing import Any, Sequence
 
 from chatcopilot.agent.search.models import SearchBudget
+from chatcopilot.agent.search.reranker import canonical_url
 
 
 def _actual_source(tool_name: str, payload: dict[str, Any]) -> str:
@@ -46,6 +47,8 @@ def _reflect_result(result: dict[str, Any]) -> str:
                 return "irrelevant"
         return "hit_target"
     error = str(result.get("error") or "")
+    if error == "no_relevant_results":
+        return "irrelevant"
     if "timeout" in error:
         return "timeout"
     if "exhausted" in error or "unavailable" in error or "mcp_" in error:
@@ -85,7 +88,37 @@ def _summary_for(
 
 
 def _base_actual_sources(sources: set[str]) -> set[str]:
-    return {source.split(":", 1)[0] for source in sources if source}
+    return {name for source in sources for name in source.split(":fallback_") if name}
+
+
+def corroborating_sources(results: Sequence[dict[str, Any]]) -> bool:
+    """Require separate retrieval sources; duplicate-only web hits add no evidence."""
+    seen: list[tuple[str, str, set[str]]] = []
+    for result in results:
+        if not result.get("ok"):
+            continue
+        provider = str(result.get("actual_source") or "").split(":fallback_")[-1]
+        logical = str(result.get("logical_source") or "")
+        if not provider:
+            continue
+        summary = result.get("summary")
+        candidates = list(result.get("pages") or [])
+        if isinstance(summary, dict):
+            for key in ("items", "findings", "evidence"):
+                if isinstance(summary.get(key), list):
+                    candidates.extend(summary[key])
+        links = {canonical_url(str(item.get("url") or item.get("source_url") or ""))
+                 for item in candidates if isinstance(item, dict) and item.get("ok") is not False}
+        links.discard("")
+        for other_provider, other_logical, other_links in seen:
+            if provider == other_provider:
+                continue
+            if logical not in {"url", "web"} or other_logical not in {"url", "web"}:
+                return True
+            if links and other_links and links != other_links:
+                return True
+        seen.append((provider, logical, links))
+    return False
 
 
 def _successful_actual_sources(results: Sequence[dict[str, Any]]) -> list[str]:
@@ -119,9 +152,19 @@ def _compact_results(results: list[dict[str, Any]], *, budget: SearchBudget) -> 
 
 
 def _limit_summary_items(result: dict[str, Any], *, max_items: int) -> dict[str, Any]:
+    def page_previews(pages: list[Any]) -> list[Any]:
+        # PageReader already supplies a bounded summary separately from full text.
+        return [{k: v for k, v in page.items() if k != "content"} if isinstance(page, dict) else page
+                for page in pages]
+
+    if isinstance(result.get("pages"), list):
+        result = {**result, "pages": page_previews(result["pages"])}
     summary = result.get("summary")
     if not isinstance(summary, dict):
         return result
+    if isinstance(summary.get("fetched_pages"), list):
+        summary = {**summary, "fetched_pages": page_previews(summary["fetched_pages"])}
+        result = {**result, "summary": summary}
     changed = False
     trimmed = dict(summary)
     for key in ("items", "findings", "results", "evidence", "organic_results"):

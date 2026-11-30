@@ -12,7 +12,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
-from chatcopilot.agent.search.reranker import ResultReranker, prepare_results
+from chatcopilot.agent.search.reranker import ResultReranker, canonical_url, prepare_results
 from chatcopilot.agent.search.models import SearchAction, SearchRequest
 from chatcopilot.agent.search.page_reader import PageReader
 from chatcopilot.agent.search.providers import (
@@ -30,6 +30,7 @@ from chatcopilot.agent.search.results import (
     _reflect_results,
     _successful_actual_sources,
     _summary_for,
+    corroborating_sources,
 )
 from chatcopilot.agent.trace import TraceContext, current_trace, reset_trace, set_trace
 from chatcopilot.agent.turn_support import safe_emit
@@ -77,7 +78,8 @@ class SearchCoordinator:
         if (
             (deadline is None or time.monotonic() < deadline)
             and plan.cross_check
-            and len(actual_sources) < 2
+            and actual_sources
+            and not corroborating_sources(results)
             and plan.steps
         ):
             extra = self._cross_check(
@@ -88,11 +90,11 @@ class SearchCoordinator:
             if extra is not None:
                 results.append(extra)
 
+        cross_check_completed = not plan.cross_check or corroborating_sources(results)
         results, result_processing = prepare_results(results)
 
         ok_results = [item for item in results if item.get("ok")]
         actual_sources = _successful_actual_sources(results)
-        cross_check_completed = not plan.cross_check or len(actual_sources) >= 2
         required_results = results[:len(plan.steps)]
         requested_sources = set(request.source_hints)
         if request.urls:
@@ -319,6 +321,9 @@ class SearchCoordinator:
     ) -> dict[str, Any] | None:
         if step.source != "web":
             return None
+        if first.get("error") == "no_relevant_results":
+            # The direct provider already tried every configured engine for this query.
+            return None
         excluded = {
             str(first.get("actual_source") or "")
         } if first.get("actual_source") else set()
@@ -380,9 +385,15 @@ class SearchCoordinator:
         items = summary.get("items")
         if not isinstance(items, list) or not self._page_reader.available:
             return result
-        urls = [str(item.get("url") or "") for item in items if isinstance(item, dict)]
+        urls: dict[str, str] = {}
+        for item in items:
+            if isinstance(item, dict):
+                url = str(item.get("url") or "")
+                canonical = canonical_url(url)
+                if canonical:
+                    urls.setdefault(canonical, url)
         fetched_pages = self._page_reader.read_many(
-            urls,
+            tuple(urls.values()),
             objective=step.query or request.objective,
             required_fields=step.required_fields or request.required_fields,
             max_urls=request.budget.max_deep_read_urls,
@@ -402,6 +413,8 @@ class SearchCoordinator:
         excluded_sources: set[str],
     ) -> dict[str, Any] | None:
         cross_source = original.source if original.source != "url" else "web"
+        if request.source_hints and "web" not in request.source_hints:
+            return None
         excluded_providers = _base_actual_sources(excluded_sources)
         cross_step = dataclasses.replace(
             original,

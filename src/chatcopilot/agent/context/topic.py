@@ -26,7 +26,7 @@ _POLICY_VERSION = "topic-relevance-v1"
 
 _RELATED_RE = re.compile(
     r"(继续|接着|上面|刚才|上一(?:条|轮|个)|前面|这个|这份|这个文件|这个任务|它|再(?:帮我|处理|看|查|改|跑)|"
-    r"按你说的|照这个|job[_-]?[A-Za-z0-9]+)",
+    r"按你说的|照这个|那个|那(?:具体|然后|怎么|还|如果)|第[一二三四五六七八九十\d]+个(?:呢|展开)|job[_-]?[A-Za-z0-9]+)",
     re.IGNORECASE,
 )
 _UNRELATED_RE = re.compile(
@@ -129,6 +129,14 @@ class TopicTurn:
     previous_assistant: str
 
 
+def explicit_topic_relation(text: str) -> Literal["related", "unrelated"] | None:
+    if _UNRELATED_RE.search(text):
+        return "unrelated"
+    if _RELATED_RE.search(text):
+        return "related"
+    return None
+
+
 class TopicDecisionCache:
     """Small TTL LRU cache for repeated platform retries."""
 
@@ -219,9 +227,10 @@ class TopicRelevanceClassifier:
         current = turn.current_user.strip()
         if not current:
             return TopicDecision.related(source="rules", reason="empty current message")
-        if _UNRELATED_RE.search(current):
+        relation = explicit_topic_relation(current)
+        if relation == "unrelated":
             return TopicDecision.unrelated(source="rules", reason="explicit new-topic cue")
-        if _RELATED_RE.search(current):
+        if relation == "related":
             return TopicDecision.related(source="rules", reason="explicit follow-up cue")
         if _truthy(metadata.get("has_quote")) or _truthy(metadata.get("has_attachment")):
             return TopicDecision.related(source="rules", reason="message carries quote or attachment context")

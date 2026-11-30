@@ -7,7 +7,7 @@ from typing import Protocol, Tuple
 
 
 PERSONA_SCOPES: Tuple[str, ...] = ("global", "group", "user")
-MEMORY_SECTIONS: Tuple[str, ...] = ("facts", "decisions", "sources")
+MEMORY_SECTIONS: Tuple[str, ...] = ("facts", "decisions", "sources", "episodes")
 
 PERSONA_MAX_BYTES = 32 * 1024
 MEMORY_MAX_BYTES = 32 * 1024
@@ -35,6 +35,9 @@ MEMORY_INITIAL_TEMPLATE = """# Memory
 
 ## sources
 <!-- 常用公开数据源 URL -->
+
+## episodes
+<!-- 有后续参考价值的具体经历、里程碑与结果 -->
 """
 
 
@@ -103,6 +106,7 @@ class PersistentConversationState(Protocol):
 
     @property
     def memory_scope(self) -> str: ...
+    def memory_for_request(self, text: str) -> PersistentConversationState: ...
 
     def persona_layers(self) -> tuple[tuple[str, str], ...]: ...
     def persona_snapshot(self, scope: str) -> str: ...

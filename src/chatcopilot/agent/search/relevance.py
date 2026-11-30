@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any, Iterable
 from urllib.parse import urlparse
 
-_TOKEN_RE = re.compile(r"[a-zA-Z0-9_\-\u4e00-\u9fff]{2,}")
+_TOKEN_RE = re.compile(r"[a-z0-9]+|[\u3400-\u9fff]+")
+_STOP_WORDS = {"the", "and", "for", "with", "latest", "最新", "什么", "如何", "一下", "怎么", "哪些"}
 _MAX_ITEMS = 15
 
 
@@ -36,12 +38,13 @@ def _score_item(item: dict[str, Any], query_tokens: set[str]) -> int:
     snippet = str(item.get("snippet") or "")
     url = str(item.get("url") or "")
     host = urlparse(url).netloc.casefold()
-    haystack = f"{title} {snippet} {host}".casefold()
+    title = unicodedata.normalize("NFKC", title).casefold()
+    haystack = f"{title} {unicodedata.normalize('NFKC', snippet).casefold()} {host}"
     score = 0
     for token in query_tokens:
         if token in haystack:
             score += 1
-        if token in title.casefold():
+        if token in title:
             score += 1
         if token in host:
             score += 1
@@ -53,11 +56,12 @@ def _score_item(item: dict[str, Any], query_tokens: set[str]) -> int:
 
 
 def _tokens(text: str) -> set[str]:
-    return {
-        token.casefold()
-        for token in _TOKEN_RE.findall(str(text or ""))
-        if token.casefold() not in {"the", "and", "for", "with", "latest", "最新"}
-    }
+    tokens: set[str] = set()
+    for word in _TOKEN_RE.findall(unicodedata.normalize("NFKC", text).casefold()):
+        tokens.add(word)
+        if not word.isascii():
+            tokens.update(word[i:i + 2] for i in range(len(word) - 1))
+    return tokens - _STOP_WORDS
 
 
 def _looks_like_noise(title: str, snippet: str, host: str) -> bool:

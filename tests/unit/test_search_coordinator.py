@@ -741,3 +741,70 @@ def test_thorough_limits_reach_router_and_deep_reader():
                                tools=(page,), raw_mcp_tools=(provider,), limits=limits)
     result = search.handler({"objective": "package reference", "depth": "thorough", "verification": "none"}, ToolContext())
     assert result.ok and len(pages) == 8
+
+
+def test_chinese_quick_search_keeps_relevant_source_and_date_without_page_reads():
+    calls = []
+    primary = _raw_search("tavily", {"results": []}, calls)
+    entries = [
+        {"title": "周末出行", "url": "https://travel.example/schedule"},
+        {"title": "苏州博物馆参观预约", "url": "https://museum.example/visit",
+         "published_date": "2026-02-01", "snippet": "预约规则和开放时间"},
+    ]
+    fallback = _raw_search("brave", {"results": entries}, calls)
+    fetch = replace(_tool("web_fetch_page", ""), handler=lambda *_: pytest.fail("quick must use snippets"))
+    search = build_search_tool(main_llm=_router_for_web(), budget=SubagentBudgetSpec(),
+                               tools=(fetch,), raw_mcp_tools=(primary, fallback))
+    result = search.handler({"objective": "苏州博物馆如何预约参观", "depth": "quick", "verification": "none"}, ToolContext())
+    assert result.data["ok"] and result.data["actual_sources"] == ["brave"]
+    summary = result.data["results"][0]["summary"]
+    assert summary["items"][0]["url"] == "https://museum.example/visit"
+    assert summary["items"][0]["published_at"] == "2026-02-01"
+    assert summary["provider_attempts"] == [{"server": "tavily", "status": "no_results"}]
+    assert [call.split(":")[0] for call in calls] == ["tavily", "brave"]
+
+
+@pytest.mark.parametrize("verification", ["none", "required"])
+def test_empty_results_are_not_evidence_or_a_reason_to_repeat_same_engine(verification):
+    calls = []
+    provider = _raw_search("tavily", {"results": []}, calls)
+    search = build_search_tool(main_llm=_router_for_web(), budget=SubagentBudgetSpec(),
+                               tools=(), raw_mcp_tools=(provider,))
+    data = search.handler({"objective": "星图", "verification": verification}, ToolContext()).data
+    assert not data["ok"] and not data["limits"]["partial"]
+    assert data["limits"]["completed_steps"] == 0 and not data["actual_sources"]
+    assert data["reflection"]["status"] == "irrelevant" and len(calls) == 1
+
+
+@pytest.mark.parametrize("distinct", [False, True])
+def test_verification_compares_canonical_pages_not_just_engine_names(distinct):
+    url = "https://museum.example/visit"
+    first = _raw_search("tavily", {"results": [{"title": "博物馆预约", "url": url}]}, [])
+    second = _raw_search("brave", {"results": [{"title": "博物馆开放", "url": (
+        "https://city.example/museum" if distinct else url + "?utm_source=search"
+    )}]}, [])
+    search = build_search_tool(main_llm=_router_for_web(), budget=SubagentBudgetSpec(),
+                               tools=(), raw_mcp_tools=(first, second))
+    data = search.handler({"objective": "博物馆预约", "verification": "required"}, ToolContext()).data
+    assert data["limits"]["cross_check_completed"] == distinct
+    assert data["ok"] == distinct
+    assert data["limits"]["partial"] != distinct
+
+
+def test_deep_reads_use_distinct_pages_and_keep_inline_links_separate_from_full_text():
+    seen = []
+    def fetch(args, _ctx):
+        seen.append(args["url"])
+        return ToolResult(ok=True, summary="正文摘录", data={"content": "正文" * 30_000, "complete": True})
+    first = "https://museum.example/visit"
+    second = "https://archive.example/visit"
+    provider = _raw_search("tavily", {"results": [
+        {"title": "预约", "url": link} for link in (first, first + "?utm_medium=feed", second)
+    ]}, [])
+    search = build_search_tool(main_llm=_router_for_web(), budget=SubagentBudgetSpec(),
+                               tools=(replace(_tool("web_fetch_page", ""), handler=fetch),), raw_mcp_tools=(provider,))
+    data = search.handler({"objective": "预约", "verification": "none"}, ToolContext()).data
+    assert seen == [first, second]
+    pages = data["results"][0]["summary"]["fetched_pages"]
+    assert [page["url"] for page in pages] == seen and all("content" not in page for page in pages)
+    assert len(data["full_results"][0]["summary"]["fetched_pages"][1]["content"]) == 60_000

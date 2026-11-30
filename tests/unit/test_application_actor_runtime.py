@@ -400,6 +400,47 @@ def test_group_prompt_does_not_load_same_actors_private_memory(tmp_path: Path) -
     assert prompt.capability_policies == ()
 
 
+@pytest.mark.parametrize("kind", ["p2p", "group"])
+def test_confirmed_followup_retrieves_previous_subject_only_as_untrusted_data(tmp_path, kind):
+    from chatcopilot.agent.context.prompt_plan import render_codex_developer, render_codex_prompt
+
+    factory, agent, _ = _factory(tmp_path, manager=_manager(kind=kind))
+    executor = ActorTurnExecutor(factory)
+    speaker = _principal("20002", kind=kind)
+    state = factory.bind_workspace(speaker).service.resolve_persistent_state()
+    state.memory_append(text="星图校准选用双星定位", section="facts")
+
+    def turn(who, text, message_id):
+        request = _turn(session_id="session-1", principal=who, canonical_text=text,
+                        sender_display_name="小林", message_id=message_id)
+        return request, asyncio.run(executor.execute(request, on_event=lambda _event: None))
+
+    try:
+        first, first_result = turn(speaker, "星图校准", "first")
+        assert _actor_state(factory, speaker).last_exchange is None
+        _commit(executor, first, first_result)
+        _commit(executor, first, first_result)
+        if kind == "group":
+            other = _principal("20003")
+            request, outcome = turn(other, "继续，聊聊园艺", "other")
+            other_plan = agent.sessions[1].prompt_plans[-1]
+            assert "当前发言人最近一次已确认的问答" not in other_plan.layers[-1].content
+            _commit(executor, request, outcome)
+        follow, result = turn(speaker, "继续，具体怎么做？", "follow")
+        plan = agent.sessions[0].prompt_plans[-1]
+        evidence = json.loads(render_codex_prompt(plan, user_message=follow.canonical_text))["untrusted_context"]
+        assert "星图校准选用双星定位" in evidence
+        assert '"assistant": "reply:星图校准"' in evidence
+        assert "星图" not in render_codex_developer(plan)
+        _commit(executor, follow, result)
+        turn(speaker, "换个话题，聊聊这个周末的天气", "unrelated")
+        assert all("当前发言人最近一次已确认的问答" not in layer.content
+                   for layer in agent.sessions[0].prompt_plans[-1].layers)
+    finally:
+        executor.close()
+        factory.close()
+
+
 def test_cancellation_is_forwarded_and_cancelled_turn_is_not_journaled(
     tmp_path: Path,
 ) -> None:

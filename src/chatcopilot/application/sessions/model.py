@@ -97,6 +97,7 @@ class ActorExecutionState:
     journal_cursor: int = 0
     persona_proposal: PendingPersonaProposal | None = field(default=None, repr=False)
     turn_context: str = field(default="", repr=False)
+    last_exchange: tuple[str, str] | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         _require_generation(self.writer_generation)

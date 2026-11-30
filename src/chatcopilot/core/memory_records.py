@@ -8,7 +8,9 @@ import re
 import sqlite3
 import unicodedata
 from contextlib import contextmanager
+from collections.abc import Callable
 from datetime import datetime, timezone
+from itertools import zip_longest
 from typing import Any, Iterator
 from uuid import uuid4
 
@@ -19,6 +21,7 @@ from chatcopilot.contracts.persistent_state import (
     MemoryRecord,
 )
 from chatcopilot.core.memory_policy import evaluate_memory_content
+from chatcopilot.core.memory_intent import episode_topic
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS memory_items (
@@ -69,18 +72,20 @@ def _bigrams(text: str) -> set[str]:
     }
 
 
-def _score(query: str, candidate: str) -> float:
+def _query_scorer(query: str) -> Callable[[str], float]:
     q = _normalized(query)
-    c = _normalized(candidate)
-    if not q:
-        return 1.0
-    if q in c:
-        return 100.0 + len(q) / max(len(c), 1)
     words = _WORD_RE.findall(q)
-    exact = sum(1 for word in words if word in c)
     pairs = _bigrams(q)
-    overlap = len(pairs & _bigrams(c)) / len(pairs) if pairs else 0.0
-    return exact * 10.0 + overlap * 5.0
+
+    def score(candidate: str) -> float:
+        c = _normalized(candidate)
+        if q in c:
+            return 100.0 + len(q) / max(len(c), 1)
+        exact = sum(1 for word in words if word in c)
+        overlap = len(pairs & _bigrams(c)) / len(pairs) if pairs else 0.0
+        return exact * 10.0 + overlap * 5.0
+
+    return score
 
 
 class MemoryRecordStore:
@@ -178,41 +183,45 @@ class MemoryRecordStore:
         with self._connection(write=False) as conn:
             if conn is None:
                 return ()
-            conn.create_function("memory_score", 2, _score, deterministic=True)
-            rows = conn.execute(
-                "SELECT *, memory_score(?, text) AS relevance FROM memory_items "
-                "WHERE status='active' AND relevance > 0 "
-                "ORDER BY relevance DESC, updated_at DESC, item_id DESC LIMIT ? OFFSET ?",
-                (query, limit, offset),
-            ).fetchall()
-        return tuple(_record(row) for row in rows)
+            conn.create_function("memory_score", 1, _query_scorer(query), deterministic=True)
+            return self._matches(conn, limit=limit, offset=offset)
 
-    def context(self, query: str = "") -> str:
+    @staticmethod
+    def _matches(conn: sqlite3.Connection, *, limit: int, offset: int = 0) -> tuple[MemoryRecord, ...]:
+        rows = conn.execute(
+            "SELECT *, memory_score(text) AS relevance FROM memory_items "
+            "WHERE status='active' AND relevance > 0 "
+            "ORDER BY relevance DESC, updated_at DESC, item_id DESC LIMIT ? OFFSET ?",
+            (limit, offset),
+        )
+        return tuple(map(_record, rows))
+
+    def context_records(self, query: str) -> tuple[MemoryRecord, ...]:
         with self._connection(write=False) as conn:
             if conn is None:
-                return ""
+                return ()
             rows = conn.execute(
                 "SELECT * FROM memory_items WHERE status='active' AND "
                 "(section='decisions' OR (section='facts' AND "
                 "(text LIKE '%偏好%' OR text LIKE '%习惯%' OR text LIKE '%默认%' OR text LIKE '%喜欢%'))) "
                 "ORDER BY updated_at DESC, item_id DESC LIMIT 4"
             ).fetchall()
-        selected: list[MemoryRecord] = [_record(row) for row in rows]
-        if query.strip():
-            seen = {item.item_id for item in selected}
-            for item in self.search(query, limit=5):
-                if item.item_id not in seen:
-                    selected.append(item)
-                    seen.add(item.item_id)
-        lines = [f"- [{item.item_id}] {item.text}" for item in selected]
-        output: list[str] = []
-        remaining = _MAX_CONTEXT_CHARS
-        for line in lines:
-            if len(line) + 1 > remaining:
-                break
-            output.append(line)
-            remaining -= len(line) + 1
-        return "\n".join(output)
+            related: tuple[MemoryRecord, ...] = ()
+            topic = episode_topic(query)
+            if query.strip():
+                conn.create_function("memory_score", 1, _query_scorer(topic or query), deterministic=True)
+                related = self._matches(conn, limit=5)
+            episodes = []
+            if topic is not None:
+                episodes = conn.execute(
+                    "SELECT * FROM memory_items WHERE status='active' AND section='episodes' "
+                    "AND (? = '' OR memory_score(text) > 0) "
+                    "ORDER BY CASE WHEN ? != '' THEN memory_score(text) END DESC, "
+                    "created_at DESC, rowid DESC LIMIT 2", (topic, topic),
+                ).fetchall()
+        # Reserve room for the question even when several long defaults are present.
+        candidates = [*map(_record, episodes), *related[:1], *map(_record, rows), *related[1:]]
+        return tuple(dict.fromkeys(candidates))
 
     def read(self, item_id: str) -> MemoryRecord | None:
         with self._connection(write=False) as conn:
@@ -341,6 +350,26 @@ class MemoryRecordStore:
                 "updated_at=? WHERE text!=''",
                 (_now(),),
             )
+
+
+def render_memory_context(
+    conversation: tuple[MemoryRecord, ...], member: tuple[MemoryRecord, ...],
+) -> str:
+    """Share one prompt budget between the current conversation and its speaker."""
+    output: list[str] = []
+    remaining = _MAX_CONTEXT_CHARS
+    for shared, personal in zip_longest(conversation, member):
+        for item, audience in ((personal, "本群当前发言人 · "), (shared, "")):
+            if item is None:
+                continue
+            label = audience
+            if item.section == "episodes":
+                label += f"情景 · 记录于 {item.created_at} · "
+            line = f"- [{label}{item.item_id}] {item.text}"
+            if len(line) + 1 <= remaining:
+                output.append(line)
+                remaining -= len(line) + 1
+    return "\n".join(output)
 
 
 def _validate_page(*, offset: int, limit: int) -> None:

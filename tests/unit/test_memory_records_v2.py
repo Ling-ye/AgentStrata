@@ -334,3 +334,68 @@ def test_memory_context_uses_wider_bounded_projection(tmp_path):
     second = executor.execute("read_memory", {"limit": 3, "offset": first.data["next_offset"]})
     assert first.ok and second.ok
     assert {item["item_id"] for item in first.data["items"]}.isdisjoint(item["item_id"] for item in second.data["items"])
+
+
+def test_member_memory_is_bound_to_both_group_and_speaker(tmp_path):
+    alice = _executor(tmp_path, role=Role.USER, user="alice", group="reading")
+    bob = _executor(tmp_path, role=Role.USER, user="bob", group="reading")
+    shared = "本群默认周日讨论"
+    assert alice.execute("append_memory", {"text": shared}, request_text=f"帮我记住{shared}").data["scope"] == "group"
+    for executor, preference in ((alice, "我偏好短评"), (bob, "我偏好长评")):
+        receipt = executor.execute("append_memory", {"text": preference}, request_text=f"请记住，{preference}")
+        assert receipt.ok and receipt.data["scope"] == "group_member"
+        required = classify_memory_receipt_requirement(f"请记住，{preference}", caller_role="user", is_group=True)
+        assert required.matches(ToolFinished("append_memory", True, "", data={"data": receipt.data}))
+    mine = alice.execute("read_memory", {}, request_text="我的记忆有哪些？").data["items"]
+    assert [r["text"] for r in mine] == ["我偏好短评"]
+    assert not bob.execute("read_memory", {"item_id": mine[0]["item_id"]}, request_text="我的记忆").ok
+    for user, group, present, absent in (
+        ("alice", "reading", ("短评", shared), ("长评",)), ("bob", "reading", ("长评", shared), ("短评",)),
+        ("alice", "coding", (), ("短评", shared)), ("alice", "", (), ("短评", shared)),
+    ):
+        state, _ = _state(tmp_path, user=user, group=group)
+        context = state.memory_context("偏好")
+        assert all(value in context for value in present)
+        assert all(value not in context for value in absent)
+
+
+@pytest.mark.parametrize("group", ["", "reading"])
+def test_grounded_episode_can_be_recalled_after_reopening(tmp_path, group):
+    state, _ = _state(tmp_path, group=group)
+    milestone = "我昨天完成了星图校准，最后采用双星定位"
+    curator = MemoryCurator(_Model([{"section": "episodes", "quote": milestone}]))
+    assert curator.process(state=state, user_text=milestone, source_turn="one") == 1
+    assert curator.process(state=state, user_text=milestone, source_turn="one") == 0
+    reopened, _ = _state(tmp_path, group=group)
+    assert milestone not in reopened.memory_context("咖啡豆")
+    assert milestone not in reopened.memory_context("我上次讨论咖啡豆了吗？")
+    for query in ("星图最后用了什么方案？", "我上次做了什么？"):
+        recalled = reopened.memory_context(query)
+        assert milestone in recalled and "情景 · 记录于 " in recalled
+    assert milestone not in _state(tmp_path, user="another", group=group)[0].memory_context("上次")
+    # A fabricated quote, a question, or an explicit opt-out must not become an event.
+    assert not curator.process(state=state, user_text="我参加了另外一场活动", source_turn="two")
+    assert not curator.process(state=state, user_text=milestone + "吗？", source_turn="three")
+    assert not curator.process(state=state, user_text="别记住，" + milestone, source_turn="four")
+    newer = "我刚完成了星图发布"
+    curator = MemoryCurator(_Model([{"section": "episodes", "quote": newer}]))
+    assert curator.process(state=state, user_text=newer + "。接下来呢？", source_turn="five") == 1
+
+
+def test_member_scope_enforces_public_content_policy_and_owner_clear_binding(tmp_path):
+    owner = _executor(tmp_path, role=Role.OWNER, group="reading")
+    personal = "我昨天完成了松树观测"
+    args = {"text": personal, "section": "episodes"}
+    assert owner.execute("append_memory", args, request_text=f"记住{personal}").ok
+    assert not owner.execute("append_memory", args, request_text=f"不要记住{personal}").ok
+    sensitive = "我的家庭住址只告诉你"
+    assert not owner.execute("append_memory", {"text": sensitive}, request_text=f"记住{sensitive}").ok
+    assert owner.execute("append_memory", {"text": "本群默认中文"}, request_text="记住本群默认中文").ok
+    assert "本群默认中文" in owner.execute("read_memory", {}, request_text="我想查看本群记忆").summary
+    assert not owner.execute("clear_memory", {"confirm": True}, request_text="我不想清空我的记忆").ok
+    cleared = owner.execute("clear_memory", {"confirm": True}, request_text="我想清空本群记忆，保留我的记忆")
+    assert cleared.ok and cleared.data["scope"] == "group"
+    assert not owner.execute("read_memory", {}, request_text="本群记忆").data["has_memory"]
+    assert personal in owner.execute("read_memory", {}, request_text="我的记忆").summary
+    assert owner.execute("clear_memory", {"confirm": True}, request_text="清空我的记忆").data["scope"] == "group_member"
+    assert not owner.execute("read_memory", {}, request_text="我的记忆").data["has_memory"]

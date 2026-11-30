@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from chatcopilot.core.memory_intent import classify_memory_intent
+from chatcopilot.core.memory_intent import classify_memory_intent, memory_scope_for_request
 from chatcopilot.core.memory_policy import evaluate_memory_content
 
 
@@ -62,7 +62,7 @@ def classify_memory_receipt_requirement(
 ) -> MemoryReceiptRequirement | None:
     """Classify explicit requests without promoting a partial forget to a wipe."""
     intent = classify_memory_intent(user_text)
-    scope = "group" if is_group else "user"
+    scope = memory_scope_for_request(user_text, is_group=is_group)
     owner = (caller_role or "").strip().lower() == "owner"
     if intent == "clear":
         return MemoryReceiptRequirement(

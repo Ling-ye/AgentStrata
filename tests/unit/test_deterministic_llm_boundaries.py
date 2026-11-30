@@ -52,11 +52,21 @@ def test_result_preprocessing_deduplicates_canonical_urls_by_source_weight() -> 
     assert len(prepared[1]["summary"]["items"]) == 1
     assert decision == {
         "decision_source": "script",
-        "decision_reason": "canonical URL/title deduplication and source/recency ordering",
+        "decision_reason": "canonical URL/title deduplication and source/relevance/recency ordering",
         "input_items": 2,
         "output_items": 1,
         "duplicates_removed": 1,
     }
+
+
+def test_source_results_rank_relevance_before_recency():
+    entries = [
+        {"title": "较新", "relevance_score": 1, "published_at": "2026-10-01"},
+        {"title": "较相关", "relevance_score": 6, "published_at": "2026-09-01"},
+        {"title": "同等相关且更新", "relevance_score": 6, "published_at": "2026-11-01"},
+    ]
+    prepared, _ = prepare_results([{"ok": True, "actual_source": "tavily", "summary": {"items": entries}}])
+    assert [item["title"] for item in prepared[0]["summary"]["items"]] == ["同等相关且更新", "较相关", "较新"]
 
 
 def test_semantic_reranker_only_runs_for_thorough_multi_source_results() -> None:

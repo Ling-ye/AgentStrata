@@ -140,7 +140,7 @@ def prepare_results(
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Deduplicate and stably rank nested search items without an LLM."""
     prepared = copy.deepcopy(results)
-    candidates: list[tuple[tuple[int, float, int], str, int, str, int]] = []
+    candidates: list[tuple[tuple[int, int, float, int], str, int, str, int]] = []
     input_items = 0
     serial = 0
     for result_index, result in enumerate(prepared):
@@ -166,21 +166,12 @@ def prepare_results(
                     )
                 )
 
-    winner: dict[str, tuple[int, str, int]] = {}
+    winners: dict[str, tuple[tuple[int, int, float, int], tuple[int, str, int]]] = {}
     for score, identity, result_index, item_key, item_index in candidates:
-        current = winner.get(identity)
-        if current is None:
-            winner[identity] = (result_index, item_key, item_index)
-            continue
-        current_candidate = next(
-            candidate
-            for candidate in candidates
-            if candidate[2:] == current
-        )
-        if score > current_candidate[0]:
-            winner[identity] = (result_index, item_key, item_index)
+        if identity not in winners or score > winners[identity][0]:
+            winners[identity] = (score, (result_index, item_key, item_index))
 
-    keep = set(winner.values())
+    keep = {position for _, position in winners.values()}
     output_items = 0
     for result_index, result in enumerate(prepared):
         summary = result.get("summary")
@@ -205,7 +196,7 @@ def prepare_results(
 
     return prepared, {
         "decision_source": "script",
-        "decision_reason": "canonical URL/title deduplication and source/recency ordering",
+        "decision_reason": "canonical URL/title deduplication and source/relevance/recency ordering",
         "input_items": input_items,
         "output_items": output_items,
         "duplicates_removed": max(0, input_items - output_items),
@@ -216,7 +207,7 @@ def _item_identity(item: Any) -> str:
     if not isinstance(item, dict):
         return ""
     for key in ("url", "source_url", "link"):
-        canonical = _canonical_url(str(item.get(key) or ""))
+        canonical = canonical_url(str(item.get(key) or ""))
         if canonical:
             return "url:" + canonical
     title = str(item.get("title") or item.get("name") or "")
@@ -224,7 +215,7 @@ def _item_identity(item: Any) -> str:
     return "title:" + normalized if normalized else ""
 
 
-def _canonical_url(value: str) -> str:
+def canonical_url(value: str) -> str:
     text = value.strip()
     if not text:
         return ""
@@ -245,10 +236,11 @@ def _canonical_url(value: str) -> str:
     )
 
 
-def _item_score(item: Any, *, source: str, serial: int) -> tuple[int, float, int]:
+def _item_score(item: Any, *, source: str, serial: int) -> tuple[int, int, float, int]:
     base_source = source.split(":", 1)[0].replace("fallback_", "")
     source_weight = _SOURCE_WEIGHTS.get(base_source, 10)
-    return source_weight, _recency(item), -serial
+    relevance = item.get("relevance_score") if isinstance(item, dict) else None
+    return source_weight, relevance if type(relevance) is int else 0, _recency(item), -serial
 
 
 def _recency(item: Any) -> float:

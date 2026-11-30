@@ -254,8 +254,16 @@ def _normalize_provider_results(
             or raw.get("snippet")
             or ""
         ).strip()[:1000]
-        results.append({"title": title, "url": url, "snippet": snippet})
+        results.append({"title": title, "url": url, "snippet": snippet, **_publication_date(raw)})
     return results
+
+
+def _publication_date(entry: Mapping[str, Any]) -> dict[str, str]:
+    for key in ("published_at", "published_date", "publishedDate", "page_age"):
+        value = entry.get(key)
+        if isinstance(value, str) and value.strip():
+            return {"published_at": value.strip()[:80]}
+    return {}
 
 
 @dataclass(frozen=True)
@@ -454,6 +462,9 @@ class DirectSearchProvider:
                 min_score=1,
                 max_items=len(items),
             )
+            if not items:
+                attempts.append({"server": server_id, "status": "no_results"})
+                continue
             return {
                 "ok": True,
                 "logical_source": logical_source,
@@ -472,7 +483,8 @@ class DirectSearchProvider:
             "ok": False,
             "logical_source": logical_source,
             "actual_source": logical_source,
-            "error": "all_direct_search_sources_exhausted",
+            "error": ("no_relevant_results" if any(a["status"] == "no_results" for a in attempts)
+                      else "all_direct_search_sources_exhausted"),
             "provider_attempts": attempts,
         }
 
@@ -635,6 +647,7 @@ def _extract_search_items_from(payload: dict[str, Any]) -> list[dict[str, Any]]:
                 "title": _entry_title(entry),
                 "url": url,
                 "snippet": _entry_snippet(entry),
+                **_publication_date(entry),
             })
         if out:
             return out
