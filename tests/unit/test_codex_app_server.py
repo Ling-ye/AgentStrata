@@ -168,6 +168,8 @@ for raw in sys.stdin:
   if method=='thread/resume': assert params['excludeTurns'] is True
   send({'id':r['id'],'result':{'thread':{'id':params.get('threadId','thread-fixture')},'instructionSources':[]}})
  elif method=='turn/start':
+  if mode=='image':
+   with open(sys.argv[2]+'.input','w') as out: json.dump(params['input'],out)
   if mode=='disconnect': sys.exit(0)
   send({'id':r['id'],'result':{'turn':{'id':'turn-fixture'}}})
   send({'method':'turn/started','params':{'threadId':'thread-fixture','turn':{'id':'turn-fixture'}}})
@@ -177,7 +179,7 @@ for raw in sys.stdin:
    send({'method':'item/completed','params':{'threadId':'thread-fixture','turnId':'turn-fixture',
      'item':{'id':'cmd','type':'commandExecution','command':'cat log','aggregatedOutput':'x'*(2*1024*1024),'exitCode':0}}})
    send({'method':'turn/completed','params':{'threadId':'thread-fixture','turn':{'id':'turn-fixture','status':'completed'}}})
-  elif mode in ('complete','slow'):
+  elif mode in ('complete','slow','image'):
    if mode=='slow': time.sleep(.8)
    send({'method':'item/completed','params':{'threadId':'thread-fixture','turnId':'turn-fixture',
      'item':{'id':'answer','type':'agentMessage','phase':'final_answer','text':'done'}}})
@@ -189,12 +191,12 @@ for raw in sys.stdin:
 
 
 def run_fixture(tmp_path, mode, *, on_poll=lambda: None, thread_id="", timeout_seconds=2,
-                request_timeout_seconds=None, authentication=None, connection=None):
+                request_timeout_seconds=None, authentication=None, connection=None, image_urls=()):
     script = tmp_path / "server.py"
     script.write_text(_SERVER)
     events, threads = [], []
     result = run_app_server([sys.executable, str(script), mode, str(tmp_path / "requests.txt")], cwd=tmp_path, env=dict(os.environ),
-        prompt="fixture", model="model", effort="medium", thread_id=thread_id, image_paths=(), timeout_seconds=timeout_seconds,
+        prompt="fixture", model="model", effort="medium", thread_id=thread_id, image_paths=(), image_urls=image_urls, timeout_seconds=timeout_seconds,
         on_notification=lambda method, params: events.append((method, params)), on_thread=threads.append, on_poll=on_poll,
         request_timeout_seconds=request_timeout_seconds, authentication=authentication, connection=connection)
     return result, threads, events

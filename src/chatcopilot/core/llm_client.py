@@ -16,8 +16,10 @@ from typing import Any, Callable, Dict, List, Mapping, Optional
 
 from chatcopilot.core.config import LLMConfig
 from chatcopilot.core.concurrency import build_llm_limiter
+from chatcopilot.core.image_views import model_preview
 from chatcopilot.core.image_content import (
     ImageContentError,
+    ValidatedImage,
     SUPPORTED_IMAGE_MEDIA_TYPES,
     normalize_image_media_type,
     validate_image_file,
@@ -145,7 +147,7 @@ class LLMClient:
             reasoning_effort = self._cfg.reasoning_effort
         if cancellation is not None:
             cancellation.raise_if_cancelled()
-        outbound_messages = _expand_local_image_blocks(messages)
+        outbound_messages = expand_local_image_blocks(messages)
         if self._cfg.api != "chat_completions":
             from chatcopilot.core.responses_client import responses_chat
             return responses_chat(self._cfg, outbound_messages, tools or [],
@@ -413,8 +415,18 @@ class LLMClient:
         )
 
 
-def _expand_local_image_blocks(
-    messages: List[Dict[str, Any]],
+class UnreadableModelImage(ImageContentError):
+    """Keep the failed descriptor identifiable without putting its path in the error text."""
+    def __init__(self, path: str, error: ImageContentError) -> None:
+        super().__init__(str(error))
+        self.path = path
+
+
+def expand_local_image_blocks(
+    messages: List[Dict[str, Any]], *,
+    on_image: Callable[[str, ValidatedImage, ValidatedImage], None] | None = None,
+    prepare_preview: Callable[[ValidatedImage], ValidatedImage] = model_preview,
+    on_unreadable: Callable[[str, str, ImageContentError], str] | None = None,
 ) -> List[Dict[str, Any]]:
     """Expand local descriptors on a request-only deep copy."""
     outbound = copy.deepcopy(messages)
@@ -452,16 +464,21 @@ def _expand_local_image_blocks(
                 character not in "0123456789abcdef" for character in sha256
             ):
                 raise ImageContentError("local image sha256 identity is missing")
-            validated = validate_image_file(
-                path,
-                declared_media_type=media_type,
-                expected_size_bytes=size_bytes,
-                expected_sha256=sha256,
-            )
+            try:
+                validated = validate_image_file(path, declared_media_type=media_type,
+                                                expected_size_bytes=size_bytes, expected_sha256=sha256)
+                preview = prepare_preview(validated)
+            except ImageContentError as exc:
+                if on_unreadable is None:
+                    raise UnreadableModelImage(path, exc) from exc
+                expanded.append({"type": "text", "text": on_unreadable(path, sha256, exc)})
+                continue
+            if on_image is not None:
+                on_image(path, validated, preview)
             expanded.append(
                 {
                     "type": "image_url",
-                    "image_url": {"url": validated.data_url()},
+                    "image_url": {"url": preview.data_url()},
                 }
             )
         message["content"] = expanded

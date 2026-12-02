@@ -153,18 +153,24 @@ class ResourceMaterializationTests(IsolatedAsyncioTestCase):
         self.assertEqual(fetcher.calls[0][1], 64 * 1024 * 1024)
 
     async def test_large_inbound_image_passes_codex_resource_validation(self) -> None:
-        from chatcopilot.agent.context.task_framing import validated_image_resource_receipts
-        from chatcopilot.agent.runtimes.codex import CodexRuntimeAdapter
+        from chatcopilot.agent.context.task_framing import prepared_image_inputs
+        from io import BytesIO
+        from PIL import Image
         from types import SimpleNamespace
 
-        data = b"\x89PNG\r\n\x1a\n" + b"x" * (26 * 1024 * 1024)
+        output = BytesIO()
+        Image.new("RGB", (3200, 2900), "navy").save(output, "PNG", compress_level=0)
+        data = output.getvalue()
+        self.assertGreater(len(data), 26 * 1024 * 1024)
         ticket = _ticket(size_bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
         refs = await self._service(_Fetcher(FetchedResource(data=data, media_type="image/png"))).materialize(
             event=_event(tickets=(ticket,)), actor_id=ACTOR, workspace=self.workspace, now=150.0,
         )
         task = SimpleNamespace(resources=refs)
-        self.assertEqual(validated_image_resource_receipts(task)[0].size_bytes, len(data))
-        self.assertEqual(CodexRuntimeAdapter._image_paths(task), (refs[0].path,))
+        urls, receipts = prepared_image_inputs(task)
+        self.assertEqual(receipts[0].size_bytes, len(data))
+        self.assertLess(receipts[0].model_view.size_bytes, 512 * 1024)
+        self.assertTrue(urls[0].startswith("data:image/png;base64,"))
 
     async def test_default_limits_allow_32_small_attachments(self) -> None:
         tickets = tuple(_ticket(ticket_id=f"resource-{i}", name=f"file-{i}.png") for i in range(32))

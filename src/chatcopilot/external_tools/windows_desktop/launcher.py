@@ -39,8 +39,10 @@ def command(python: str, script: str) -> list[str]:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--python", required=True)
+    parser.add_argument("--python", default=os.environ.get("AGENTSTRATA_WINDOWS_MCP_PYTHON"))
     args = parser.parse_args(argv)
+    if not args.python:
+        parser.error("Configure AGENTSTRATA_WINDOWS_MCP_PYTHON or pass --python")
     script = Path(__file__).with_name("native_server.py").resolve()
     if os.name == "nt":
         if not Path(args.python).is_absolute() or not args.python.lower().endswith("python.exe"):

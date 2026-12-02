@@ -50,7 +50,7 @@ class DynamicToolBridge:
             else []
         )
 
-    def begin_turn(self, *, trace_id, parent_span_id, depth, request_text=""):
+    def begin_turn(self, *, trace_id, parent_span_id, depth, request_text="", input_images=()):
         with self.lock:
             if self.binding is not None or self.active or self.events:
                 raise RuntimeError("dynamic tools retained an unfinished turn")
@@ -63,6 +63,7 @@ class DynamicToolBridge:
                 depth=depth,
                 generation=self.generation,
                 request_text=request_text,
+                input_images=input_images,
             )
             self.events.append(
                 {
@@ -136,7 +137,8 @@ class DynamicToolBridge:
         captured = None
         images = ()
         try:
-            result = self.executor.execute(name, args, request_text=binding["request_text"])
+            result = self.executor.execute(name, args, request_text=binding["request_text"],
+                                           input_images=binding["input_images"])
             payload = result.to_llm_payload()
             captured = bound_observability_payload(payload).value
             if self.payload_filter:
@@ -193,14 +195,15 @@ class DynamicToolBridge:
     @staticmethod
     def _response(payload, *, images=()):
         from chatcopilot.core.image_content import validate_image_file
+        from chatcopilot.core.image_views import model_preview
         return {
             "success": payload.get("ok") is True,
             "contentItems": [
                 {"type": "inputText", "text": json.dumps(payload, ensure_ascii=False)},
-                *[{"type": "inputImage", "imageUrl": validate_image_file(
+                *[{"type": "inputImage", "imageUrl": model_preview(validate_image_file(
                     image.path, declared_media_type=image.media_type,
                     expected_size_bytes=image.size_bytes, expected_sha256=image.sha256,
-                ).data_url()} for image in images],
+                )).data_url()} for image in images],
             ],
         }
 

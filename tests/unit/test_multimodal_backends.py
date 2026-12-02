@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from tests.prompt_plan_fixture import prompt_plan, runtime_route
 
+import base64
 import hashlib
 import json
 from contextlib import contextmanager
@@ -30,7 +31,7 @@ from chatcopilot.contracts.tools import (
 )
 
 
-_PNG_BYTES = b"\x89PNG\r\n\x1a\nmultimodal-test"
+_PNG_BYTES = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAE0lEQVR4nGP8v5QBK2DCLkwfCQD36QGwPDGg/gAAAABJRU5ErkJggg==")
 
 
 class _Limiter:
@@ -227,17 +228,19 @@ def test_codex_images_remain_typed_rpc_inputs_instead_of_command_arguments(tmp_p
         native_session_id="",
         route=route,
     )
-    image_paths = backend._image_paths(task)
+    from chatcopilot.agent.context.task_framing import prepared_image_inputs
+    urls, receipts = prepared_image_inputs(task)
 
     with mock.patch(
         "chatcopilot.agent.runtimes.codex.build_app_server_command",
         side_effect=lambda **_kwargs: ["codex", "app-server"],
     ):
-        initial = backend._command(state, image_paths=image_paths)
+        initial = backend._command(state)
         state.native_session_id = "thread-native-1"
-        resumed = backend._command(state, image_paths=image_paths)
+        resumed = backend._command(state)
         without_image = backend._command(state)
 
     assert initial == resumed == without_image == ["codex", "app-server"]
-    assert image_paths == (str(image_path),)
+    assert urls == ("data:image/png;base64," + base64.b64encode(_PNG_BYTES).decode(),)
+    assert receipts[0].sha256 == hashlib.sha256(_PNG_BYTES).hexdigest()
     assert str(image_path) in backend._prompt(state, task)

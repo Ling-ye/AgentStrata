@@ -1,6 +1,8 @@
 """Wrap remote MCP tool descriptors as local ToolDef handlers."""
 from __future__ import annotations
 
+from dataclasses import replace
+import time
 import logging
 import json
 import re
@@ -117,7 +119,12 @@ def _wrap_remote_tool(
             content = json.loads(text)
         except (TypeError, ValueError):
             content = text
-        images = store_tool_images(response.images, ctx.workspace_root)
+        images = store_tool_images(response.images, ctx.tool_image_root)
+        if config.id == "windows-desktop" and config.risk == "interactive" and remote_name in {"ObservePrimary", "ObserveDisplay"} and response.image_regions:
+            observed = time.monotonic_ns()
+            images = tuple(replace(ref, schema={**(ref.schema or {}), "desktop_capture": {
+                "region": bounds, "observed_ns": observed, "server": config.id, "name": ref.name}}) if bounds else ref
+                for ref, bounds in zip(images, response.image_regions, strict=True))
         return ToolResult(
             ok=True,
             summary=summary,

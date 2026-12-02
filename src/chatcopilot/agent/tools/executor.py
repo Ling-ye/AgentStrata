@@ -31,6 +31,8 @@ from chatcopilot.agent.tools.file_delivery import (
 from chatcopilot.agent.tools.registry import discover_tools
 from chatcopilot.agent.tools.result_reader import SessionResultStore
 from chatcopilot.core.workspace_context import WorkspaceService, bind_workspace_service
+from chatcopilot.contracts.agent import ResourceRef
+from chatcopilot.contracts.workspace import WORKSPACE_SCOPE_ACTOR
 from chatcopilot.contracts.execution_scope import bind_execution_scope
 from chatcopilot.core.caller_context import bind_caller_role
 from chatcopilot.contracts.tools import (
@@ -147,6 +149,10 @@ class ToolExecutor:
             return payload
         return self._result_store.project(tool, payload)
 
+    def _resolve_tool_image(self, digest: str) -> ResourceRef | None:
+        with self._images_lock:
+            return next((image for image in self._images.values() if image.name == digest or image.sha256 == digest), None)
+
     def close(self) -> None:
         from chatcopilot.core.tool_images import dispose_tool_images
         with self._images_lock:
@@ -219,6 +225,7 @@ class ToolExecutor:
         *,
         role: Any = None,
         request_text: str = "",
+        input_images: tuple[ResourceRef, ...] = (),
     ) -> ToolResult:
         """执行工具。
 
@@ -265,7 +272,7 @@ class ToolExecutor:
                     stage="background_submit",
                 )
 
-        tool_context = self._build_tool_context(request_text=request_text, caller_role=actual_role)
+        tool_context = self._build_tool_context(request_text=request_text, caller_role=actual_role, input_images=input_images)
         sender_token = set_current_file_sender(self._file_sender)
         try:
             with (
@@ -288,7 +295,7 @@ class ToolExecutor:
                     console_text = buf.getvalue()
                     if handler_result.ok:
                         from chatcopilot.core.tool_images import validate_tool_images
-                        validate_tool_images(handler_result.images, tool_context.workspace_root)
+                        validate_tool_images(handler_result.images, tool_context.tool_image_root)
                         with self._images_lock:
                             if self._closed:
                                 from chatcopilot.core.tool_images import dispose_tool_images
@@ -374,15 +381,20 @@ class ToolExecutor:
             reset_current_file_sender(sender_token)
 
     def _build_tool_context(
-        self, *, request_text: str = "", caller_role: str | None = None
+        self, *, request_text: str = "", caller_role: str | None = None, input_images: tuple[ResourceRef, ...] = ()
     ) -> ToolContext:
         workspace = None
         workspace_root = None
+        tool_image_root = None
         persistent_state = None
         if self._workspace_service is not None:
             try:
                 workspace = self._workspace_service.resolve_workspace(create=True)
                 workspace_root = self._workspace_service.resolve_workspace_root(workspace)
+                state_root = getattr(self._workspace_service, "resolve_runtime_state_root", None)
+                tool_image_root = state_root() if callable(state_root) else None
+                if tool_image_root is None and getattr(workspace, "scope", None) == WORKSPACE_SCOPE_ACTOR:
+                    tool_image_root = workspace.root
             except Exception:  # noqa: BLE001 - context is best effort for legacy tools
                 workspace = None
                 workspace_root = None
@@ -399,6 +411,9 @@ class ToolExecutor:
         return ToolContext(
             workspace=workspace,
             workspace_root=workspace_root,
+            tool_image_root=tool_image_root,
+            resolve_tool_image=self._resolve_tool_image if caller_role == "owner" else None,
+            input_images=input_images,
             file_sender=self._file_sender,
             background_submitter=self._background_submitter,
             caller_role=caller_role or self._caller_role_hint,

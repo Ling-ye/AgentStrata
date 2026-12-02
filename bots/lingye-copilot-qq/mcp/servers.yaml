@@ -1,5 +1,7 @@
 # External MCP servers used by this bot.
 servers:
+- ref: windows-desktop
+  enabled: true
 - ref: xiaohongshu-search
   enabled: false
 - ref: playwright-browser

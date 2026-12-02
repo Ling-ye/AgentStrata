@@ -8,6 +8,58 @@ MCP `ImageContent` 经过现有图像解码、大小和内容校验，保存为�
 图像资料，Codex 动态工具使用 `inputImage`。会话结束清理未改动的临时图片。交互式 MCP
 操作传输失败返回结果未知，不能自动重放鼠标点击、输入等副作用。
 
+## 部署机下载与桌面操作
+
+选择 `workspace.read_write` 的应用可向 Owner 提供 `download_resource`。例如把文件直链发给 QQ，并说
+“下载为手册.pdf，告诉我 SHA-256”。工具把完整文件发布到当前会话的 `downloads/手册.pdf`，返回相对路径、字节数和摘要。
+可以提供来源给出的 `sha256` 做完整性校验。支持公网 HTTP(S) 直链，每跳重验地址，单次文件大小沿用回传预算（约 48 MiB）。
+同名文件保留原内容。用户要求回传时，用 `send_files_to_user` 发送返回的路径并检查交付回执。
+
+Windows 交互桌面由 [Windows-MCP](https://github.com/CursorTouch/Windows-MCP) 提供。QQ 的
+[MCP 绑定](../../bots/lingye-copilot-qq/mcp/servers.yaml) 已引用共享目录项 `windows-desktop`。
+其他应用可以在自己的 MCP servers 文件中同样声明 `- ref: windows-desktop`。
+在该应用的本机 `local.env` 设置 `AGENTSTRATA_WINDOWS_MCP_PYTHON`，值为已安装
+`windows-mcp==0.8.8` 的原生 Windows Python 3.14 解释器绝对路径，见
+[配置样例](../../bots/lingye-copilot-qq/local.env.example)。应用重新装配后生效。未设置时跳过此 provider。
+WSL 宿主需要可用的 Windows interop，桌面进程需要在目标用户已登录的交互会话中运行。
+
+例如“截一张主屏发给我”，Owner 的 Agent 可用 `desktop_ObservePrimary` 观察画面，
+取回执中的 `images[].sha256` 调用 `save_tool_image`，再将返回的 `results/` 路径交给
+`send_files_to_user`。仅用于判断界面的截图留在当前 actor 的临时目录。显式导出的图片属于当前会话普通文件，群聊中保存在该群的共享目录。
+要操作界面时，先用 `desktop_Snapshot` 获取当前控件，再调用 `desktop_Click`、`desktop_Type` 等动作，并通过新快照核对效果。交互回执丢失后先重新观察。
+既有 Playwright 网页读取继续使用 `browser_reader`，Windows 桌面和浏览器各有自己的观察范围。
+
+## 图片阅读与输出设计
+
+沿用[四层运行契约](../../specs/runtime-four-layer-definition/spec.md)。Application 交接已准入的原图，
+Agent 按附件顺序标注“图 1、图 2”，Codex 和 LangGraph 在模型请求边界制作预览。图片回执标识来源原件；
+用户选择的区域从校正方向后的原件裁出，坐标单位是原图像素。工具截图由当前 actor 的执行器按摘要解析。
+读图、标注和文字卡片共用工具目录；标注和卡片输出 PNG 到当前会话 results/，调用方按需预览或交付。
+
+QQ profile 已选择可复用的 `workspace.images`。对机器人说“把第 2 张图右下角的报错框出来发给我”，
+Agent 用 `read_image(source="image:2")` 查看全图，传入 `box=[左,上,右,下]` 时从原图重新取样；
+也可用普通工作区相对路径或已接收附件的逻辑路径（如 `attachments/inbound/…`）再次读取原图；Owner 可用 `sha256:摘要` 读取本会话已取得的工具截图。右边和下边不包含在区域内。回执包含方向校正后的原图尺寸、区域和实际预览尺寸。静态预览最长边
+1280 像素、单图最多 512 KiB，保留透明度；动画取首帧。LangGraph 在同一回合的多步工具调用中按原图摘要复用预览，读取时仍核验原件。原图仍可通过原有交付工具发送。
+`annotate_image` 在副本上画框和标签，`render_image_card` 将标题和多行标签、值排成 PNG。
+两者返回普通文件路径，显式调用 `send_files_to_user` 后才能取得平台交付回执。中文渲染使用部署机的
+Noto Sans CJK、思源黑体或系统中文字体；WSL 可使用 Windows 的微软雅黑。
+QQ 引用消息时，Application 按账号、会话及原消息 ID 找到已接收的有序原图。没有显式引用时提供该会话最近一组；
+显式引用没有匹配时提示缺失，不回退到另一条消息。当前附件与历史引用同时存在时先编号当前附件，提示中列出引用组内序号和对应
+`image:N`。历史图按需读取，保留原件摘要；建立索引以前接收的附件仍可通过已知工作区路径打开。
+一组中存在坏图时保留其位置说明，其他可解码的图沿用原编号。仅有坏图的请求返回读图错误。
+
+长图全图回执的 `sections` 给出分段轴和总数。`read_image(source="image:1", section="last")` 直接从原图读末段；
+也可以传从 1 开始的段号。沿长边每段最多 1280 像素，相邻段重叠；显式裁剪使用原有 `box` 参数。
+
+桌面定位优先使用控件。需要像素点时，Owner 用 `desktop_ObservePrimary` 或按 `desktop_DisplayInventory` 的索引调用
+`desktop_ObserveDisplay`，用 `read_image(source="view:图片名称")` 选择目标区域。将回执的 `view`、预览像素 `point` 和随后
+再观察同一显示器所得的图片名称 `current_capture` 传给 `map_image_point`。它返回原图点；两次显示器物理边界一致且目标区域像素
+相同时还返回虚拟桌面点，支持副屏负坐标。区域变化后返回 `screen_changed`，应在新快照上重新定位。坐标换算本身只读。
+
+原图与模型预览分别保留身份，转换时回执中的 `model_view` 记录实际预览的 MIME、字节数和摘要。
+设计参考 AstrBot 官方文档《图片处理》和《文转图》中的预览和模板渲染做法。模板由程序固定，模型只填内容。
+验收覆盖多图选择、透明和旋转图片、小字局部、跨会话隔离、中文标注与卡片，以及交付后的字节一致性。
+
 ## Agent 能力装配与应用边界
 
 工具装配、呈现、发现和使用是项目自有 Agent 能力，可以成为 Harness 候选的修改对象。

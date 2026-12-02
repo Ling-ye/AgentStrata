@@ -11,7 +11,7 @@ from chatcopilot.agent.runtimes.dynamic_tools import DynamicToolBridge
 from chatcopilot.contracts.runtime import McpServerConfig
 from chatcopilot.contracts.tools import ToolContext
 from chatcopilot.core.image_content import ImageContentError
-from chatcopilot.core.llm_client import _expand_local_image_blocks
+from chatcopilot.core.llm_client import expand_local_image_blocks
 from chatcopilot.core.responses_client import responses_input
 from chatcopilot.core.tool_images import image_content_blocks, validate_tool_images
 
@@ -31,7 +31,7 @@ def materialize(tmp_path):
     provider = SimpleNamespace(call_tool=lambda *args: response)
     remote = SimpleNamespace(name="Screenshot", description="Observe", inputSchema={"type": "object"})
     tool = _wrap_remote_tool(McpServerConfig(id="desktop", risk="interactive"), provider, remote, "desktop_Screenshot")
-    return tool.handler({}, ToolContext(workspace_root=tmp_path))
+    return tool.handler({}, ToolContext(tool_image_root=tmp_path))
 
 
 def test_stateful_and_stateless_images_are_identical_and_not_text():
@@ -81,7 +81,7 @@ def test_tool_batch_projects_images_after_all_tool_receipts(tmp_path):
             {"type": "text", "text": "screenshot received"}, *image_content_blocks(result.images)]},
         {"role": "tool", "tool_call_id": "b", "content": "state received"},
     ]
-    projected = _expand_local_image_blocks(messages)
+    projected = expand_local_image_blocks(messages)
     assert [item["role"] for item in projected] == ["assistant", "tool", "tool", "user"]
     assert projected[1]["content"] == "screenshot received"
     assert projected[-1]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")

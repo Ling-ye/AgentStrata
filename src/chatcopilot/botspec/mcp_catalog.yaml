@@ -1,4 +1,25 @@
 servers:
+  - id: windows-desktop
+    title: Windows desktop observation and UI input
+    source: curated
+    source_url: https://github.com/CursorTouch/Windows-MCP
+    risk: interactive
+    restart_required: true
+    server:
+      id: windows-desktop
+      transport: stdio
+      command: python
+      args: ["-m", "chatcopilot.external_tools.windows_desktop.launcher"]
+      env:
+        AGENTSTRATA_WINDOWS_MCP_PYTHON: "${AGENTSTRATA_WINDOWS_MCP_PYTHON}"
+      exposure: main
+      risk: interactive
+      tool_prefix: desktop_
+      allowed_tools: [ObservePrimary, ObserveDisplay, Snapshot, Screenshot, DisplayInventory, Click, Type, Scroll, Move, Shortcut, WaitFor, ControlStatus]
+      max_concurrency: 1
+      retry_on_timeout: false
+    env_examples:
+      AGENTSTRATA_WINDOWS_MCP_PYTHON: 'C:\path\to\windows-mcp\venv\Scripts\python.exe'
   - id: github-readonly
     title: GitHub remote MCP (read-only policy in AgentStrata)
     source: curated

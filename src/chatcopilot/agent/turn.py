@@ -11,14 +11,14 @@ import copy
 import json
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from chatcopilot.agent.context import (
     frame_task_content,
     frame_task_message,
-    validated_image_resource_receipts,
 )
+from chatcopilot.agent.context.task_framing import mark_unreadable_image, project_task_images, tool_image_refs
 from chatcopilot.agent.context.token_estimator import (
     estimate_prompt_tokens,
 )
@@ -27,6 +27,7 @@ from chatcopilot.agent.lifecycle import (
     reset_lifecycle_intent_collector,
     set_lifecycle_intent_collector,
 )
+from chatcopilot.core.image_content import ImageContentError, ValidatedImage
 from chatcopilot.core.llm_client import ChatResult
 from chatcopilot.core.visible_model_response import project_visible_response
 from chatcopilot.agent.process import ProcessMessage
@@ -125,6 +126,7 @@ class TurnOps:
     task: AgentTask
     on_event: EventSink
     cancellation: CancellationProbe | None = None
+    _input_previews: dict[str, ValidatedImage] = field(default_factory=dict, init=False)
 
     def raise_if_cancelled(self) -> None:
         if self.cancellation is not None:
@@ -263,7 +265,17 @@ class TurnOps:
         observed_message = ProcessMessage(self.on_event, trace_id=state.trace_id,
             parent_span_id=call_span_id, runtime_id=self.session.runtime_id,
             depth=self.session.trace_depth)
-        image_receipts = validated_image_resource_receipts(self.task)
+        try:
+            wire_messages, image_receipts = project_task_images(
+                call_messages, self.task, self._input_previews,
+                on_rejected=lambda path, digest, note: mark_unreadable_image(self.session._messages, path, digest, note),
+            )
+        except ImageContentError as exc:
+            detail = str(exc)
+            state.failure = RuntimeFailure("image_input_invalid", "interaction", detail, False, False)
+            self.emit(TurnError(code="image_input_invalid", message=detail))
+            self.finish_text(state, detail, stop_reason="runtime_error")
+            return
         prompt_estimate = estimate_prompt_tokens(call_messages, self.session.tools_schema)
         snapshot_id = f"ctx_{call_span_id}"
         safe_session = omit_private_reasoning_messages(self.session._messages)
@@ -315,7 +327,6 @@ class TurnOps:
             self.emit(snapshot)
 
         def prepared_wire(payload):
-            from dataclasses import replace
             def omit_binary(value):
                 if isinstance(value, dict):
                     return {key: ("[image binary omitted]" if key == "image_url" and isinstance(item, str) and item.startswith("data:")
@@ -354,7 +365,7 @@ class TurnOps:
             )
         )
         chat_kwargs: dict[str, Any] = {
-            "messages": call_messages,
+            "messages": wire_messages,
             "tools": self.session.tools_schema,
             "stream": self.session.stream_first_turn and iteration == 0,
             "on_content_delta": (
@@ -736,7 +747,7 @@ class TurnOps:
             result = self.session.executor.execute(
                 name,
                 args,
-                request_text=self.task.text,
+                request_text=self.task.text, input_images=tool_image_refs(self.task),
             )
         finally:
             reset_lifecycle_intent_collector(lifecycle_token)

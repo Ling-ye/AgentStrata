@@ -17,14 +17,12 @@ from typing import TYPE_CHECKING, Any
 
 from chatcopilot.agent.runtimes.codex_app_server import AppServerProjector
 from chatcopilot.agent.runtimes.dynamic_tools import DynamicToolBridge
-from chatcopilot.agent.context import (
-    frame_task_message,
-    validated_image_resource_receipts,
-)
+from chatcopilot.agent.context.task_framing import frame_task_message, tool_image_refs, prepared_image_inputs
 from chatcopilot.agent.context.token_estimator import estimate_prompt_tokens
 from chatcopilot.agent.response_integrity import ResponseIntegrityCheck
 from chatcopilot.agent.tools.executor import ToolExecutor
 from chatcopilot.agent.turn_support import safe_emit
+from chatcopilot.core.image_content import ImageContentError
 from chatcopilot.contracts.execution_scope import ExecutionScope
 from chatcopilot.core.scoped_process import require_bubblewrap
 from chatcopilot.agent.runtimes.codex_permissions import permission_config
@@ -59,11 +57,6 @@ from chatcopilot.contracts.cancellation import (
     CancellationRequested,
 )
 from chatcopilot.contracts.tools import ToolDef
-from chatcopilot.core.image_content import (
-    SUPPORTED_IMAGE_MEDIA_TYPES,
-    normalize_image_media_type,
-    validate_image_file,
-)
 from chatcopilot.contracts.prompt import PromptPlan
 from chatcopilot.agent.context.prompt_plan import render_codex_prompt, render_codex_developer
 from chatcopilot.external_tools.codex_cli.command import (
@@ -422,17 +415,29 @@ class CodexRuntimeAdapter:
                     successful_operations.append("native_web_search")
             on_event(event)
         try:
-            image_paths = self._image_paths(task)
             self._prepare_app_server_home(state)
             command = self._command(
                 state,
                 selection=selection,
-                image_paths=image_paths,
             )
             subprocess_env = self._subprocess_env(state, command[0])
             prompt = self._prompt(state, task)
             developer = render_codex_developer(state.prompt_plan, execution_policy=self._execution_policy_prompt(state))
-            image_receipts = validated_image_resource_receipts(task)
+            try:
+                skipped: list[int] = []
+                image_urls, image_receipts = prepared_image_inputs(task, skipped=skipped)
+                if skipped:
+                    available = "、".join(str(receipt.sequence + 1) for receipt in image_receipts)
+                    missing = "、".join(map(str, skipped))
+                    prompt += f"\n图 {missing} 无法读取；实际附图按顺序对应原图号 {available}。"
+            except ImageContentError as exc:
+                message = str(exc)
+                on_event(TurnError(code="image_input_invalid", message=message))
+                on_event(FinalText(message))
+                state.messages.append({"role": "assistant", "content": message})
+                return AgentResult(final_text=message, stop_reason="runtime_error",
+                                   failure=RuntimeFailure("image_input_invalid", "interaction", message, False, False),
+                                   message_count=len(state.messages))
             tool_schemas = self._context_tool_schemas(state)
             effective_messages = ({"role": "developer", "content": developer}, {"role": "user", "content": prompt})
             captured_messages, resource_path_omission_count = (
@@ -510,7 +515,7 @@ class CodexRuntimeAdapter:
                 trace_id=trace_id,
                 parent_span_id=llm_span_id,
                 depth=1,
-                request_text=task.text,
+                request_text=task.text, input_images=tool_image_refs(task),
             )
             projector = AppServerProjector(
                 model=selection.model,
@@ -596,7 +601,7 @@ class CodexRuntimeAdapter:
                 model=selection.model,
                 effort=selection.reasoning_effort,
                 thread_id=state.native_session_id,
-                image_paths=image_paths,
+                image_paths=(), image_urls=image_urls,
                 on_notification=projector.consume_notification,
                 on_thread=projector.bind_thread,
                 on_poll=poll_codex_process,
@@ -1001,7 +1006,6 @@ class CodexRuntimeAdapter:
         state: _CodexSession,
         *,
         selection: ModelSelection | None = None,
-        image_paths: tuple[str, ...] = (),
     ) -> list[str]:
         effective_selection = selection or ModelSelection(state.route.model)
         isolate_runtime_state = state.isolate_runtime_state or state.execution_scope is not None
@@ -1232,22 +1236,6 @@ class CodexRuntimeAdapter:
         state.native_session_id = native_id
         self._aliases[native_id] = stable
         self._persist_session_state(state)
-
-    @staticmethod
-    def _image_paths(task: AgentTask) -> tuple[str, ...]:
-        paths: list[str] = []
-        for resource in task.resources:
-            media_type = normalize_image_media_type(resource.media_type)
-            if resource.kind != "file" or media_type not in SUPPORTED_IMAGE_MEDIA_TYPES:
-                continue
-            validate_image_file(
-                resource.path,
-                declared_media_type=media_type,
-                expected_size_bytes=resource.size_bytes,
-                expected_sha256=resource.sha256,
-            )
-            paths.append(resource.path)
-        return tuple(paths)
 
     def _execution_policy_prompt(self, state: _CodexSession) -> str:
         owner = state.role_hint == "owner"

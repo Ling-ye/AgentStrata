@@ -13,6 +13,7 @@ from chatcopilot.contracts.resources import INBOUND_FILE_MAX_BYTES
 class McpCallResult:
     text: str
     images: tuple[ValidatedImage, ...] = ()
+    image_regions: tuple[tuple[int, ...] | None, ...] = ()
 
 def _serialize_call_result(result: Any, *, max_chars: int) -> McpCallResult:
     payload: dict[str, Any] = {
@@ -23,6 +24,7 @@ def _serialize_call_result(result: Any, *, max_chars: int) -> McpCallResult:
         payload["structured"] = structured
     content_items: list[dict[str, Any]] = []
     images: list[ValidatedImage] = []
+    regions = []
     for item in getattr(result, "content", []) or []:
         item_type = getattr(item, "type", "")
         if item_type == "text":
@@ -31,6 +33,11 @@ def _serialize_call_result(result: Any, *, max_chars: int) -> McpCallResult:
             image = decode_base64_image(getattr(item, "data", ""),
                                         declared_media_type=getattr(item, "mimeType", ""))
             images.append(image)
+            meta = getattr(item, "meta", None) or getattr(item, "_meta", None)
+            region = meta.get("agentstrata/desktop-region") if isinstance(meta, dict) else None
+            valid = (isinstance(region, list) and len(region) == 4 and all(type(n) is int for n in region)
+                     and region[0] < region[2] and region[1] < region[3])
+            regions.append(tuple(region) if valid else None)
             if sum(value.size_bytes for value in images) > INBOUND_FILE_MAX_BYTES:
                 raise ValueError("MCP images exceed the resource input byte limit")
             content_items.append({"type": "image", "index": len(images) - 1,
@@ -43,7 +50,7 @@ def _serialize_call_result(result: Any, *, max_chars: int) -> McpCallResult:
     text = json.dumps(payload, ensure_ascii=False)
     if len(text) > max_chars:
         text = _compact_mcp_response(payload, max_chars)
-    return McpCallResult(text, tuple(images))
+    return McpCallResult(text, tuple(images), tuple(regions) if any(regions) else ())
 
 
 def _compact_mcp_response(payload: dict[str, Any], max_chars: int) -> str:

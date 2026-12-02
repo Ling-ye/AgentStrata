@@ -24,11 +24,12 @@ _ASSERTIONS = {
 }
 # These tools operate through the real product handlers and the trial workspace.
 # External tools require a purpose-built dependency fixture before registration.
-LOCAL_PACKS = ("workspace.read_write", "playbooks.reader")
+LOCAL_PACKS = ("workspace.read_write", "workspace.images", "playbooks.reader")
 # Environment policy, not discovery: these handlers need only the isolated
 # workspace or packaged playbooks. Delivery, network and global-state tools
 # require separate dependency fixtures and are intentionally unavailable here.
-ISOLATED_TOOLS = frozenset({"read_text_head", "write_workspace_file", "list_workspace", "unzip_attachment", "read_bot_skill"})
+ISOLATED_TOOLS = frozenset({"read_text_head", "write_workspace_file", "list_workspace", "unzip_attachment", "read_bot_skill",
+                            "read_image", "annotate_image"})
 IMAGE_TOOLS = frozenset({"download_image_urls", "send_image_urls_to_user", "send_files_to_user"})
 
 

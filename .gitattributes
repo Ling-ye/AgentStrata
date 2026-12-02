@@ -3,3 +3,5 @@
 *.ps1 text eol=crlf
 # Unified patches retain upstream whitespace in their context lines.
 integrations/open_llm_vtuber/agentstrata_vtuber/resources/patches/*.patch -whitespace
+# The generated license compilation preserves the byte-verified upstream notices.
+THIRD_PARTY_LICENSES.txt whitespace=-blank-at-eol,cr-at-eol

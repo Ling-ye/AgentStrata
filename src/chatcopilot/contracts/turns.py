@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from chatcopilot.contracts.agent import AgentResult, ResourceRef
+from chatcopilot.contracts.agent import AgentResult, RelatedImages, ResourceRef
 from chatcopilot.contracts.authorization import Principal
 
 
@@ -19,6 +19,7 @@ class PreparedTurn:
     message_id: str | None = None
     sender_display_name: str | None = None
     metadata: Mapping[str, Any] | None = None
+    related_images: RelatedImages | None = None
 
 
 @dataclass(frozen=True, eq=False)

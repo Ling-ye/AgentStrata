@@ -33,6 +33,9 @@ class ToolContext:
     persistent_state: Any = None
     request_text: str = ""
     execution_scope: ExecutionScope | None = None
+    resolve_tool_image: Callable[[str], ResourceRef | None] | None = None
+    tool_image_root: Path | None = None
+    input_images: tuple[ResourceRef, ...] = ()
 
 
 @dataclass

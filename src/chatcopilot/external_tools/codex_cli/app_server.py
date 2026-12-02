@@ -271,6 +271,7 @@ def run_app_server(command: list[str], *, cwd: Path, env: dict[str, str], prompt
                    model: str, effort: str, thread_id: str, image_paths: tuple[str, ...],
                    timeout_seconds: float | None, on_notification: Callable[[str, dict], None],
                    on_thread: Callable[[str], None], on_poll: Callable[[], None],
+                   image_urls: tuple[str, ...] = (),
                    output_schema: dict[str, Any] | None = None,
                    developer_instructions: str | None = None,
                    connection: list[AppServerProcess] | None = None,
@@ -318,6 +319,7 @@ def run_app_server(command: list[str], *, cwd: Path, env: dict[str, str], prompt
         on_thread(native_id)
         inputs = [{"type": "text", "text": prompt}]
         inputs.extend({"type": "localImage", "path": path} for path in image_paths)
+        inputs.extend({"type": "image", "url": url} for url in image_urls)
         turn = rpc.request("turn/start", {"threadId": native_id, "input": inputs,
             "model": model, "effort": effort or None, "summary": "auto", "approvalPolicy": approval_policy,
             **({"outputSchema": output_schema} if output_schema is not None else {})})

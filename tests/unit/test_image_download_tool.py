@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 from unittest import mock
 
-from chatcopilot.agent.tools.builtin.workspace import images as image_tools
+from chatcopilot.core import public_download as transport
 from chatcopilot.core.workspace_context import bind_workspace_service
 from chatcopilot.agent.tools.builtin import workspace_tools
 from chatcopilot.agent.tools.registry import discover_tools
@@ -68,14 +68,14 @@ class DownloadImageUrlsTests(unittest.TestCase):
 
     def _public_dns(self):
         return mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images.socket.getaddrinfo",
+            "chatcopilot.core.public_download.socket.getaddrinfo",
             return_value=[(None, None, None, None, ("93.184.216.34", 0))],
         )
 
     def test_downloads_public_png_into_workspace(self) -> None:
         with self._public_dns(), mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
-            return_value=image_tools._ImageHttpResponse(
+            "chatcopilot.core.public_download._request_once",
+            return_value=transport._HttpResponse(
                 status=200,
                 content_type="image/png",
                 content_length=str(len(_PNG)),
@@ -107,8 +107,8 @@ class DownloadImageUrlsTests(unittest.TestCase):
 
     def test_rejects_non_image_response(self) -> None:
         with self._public_dns(), mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
-            return_value=image_tools._ImageHttpResponse(
+            "chatcopilot.core.public_download._request_once",
+            return_value=transport._HttpResponse(
                 status=200,
                 content_type="text/html",
                 data=b"not an image",
@@ -141,8 +141,8 @@ class DownloadImageUrlsTests(unittest.TestCase):
     def test_redirect_to_private_address_is_rejected_before_second_request(self) -> None:
         query = "to" + "ken=secret"
         with self._public_dns(), mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
-            return_value=image_tools._ImageHttpResponse(
+            "chatcopilot.core.public_download._request_once",
+            return_value=transport._HttpResponse(
                 status=302,
                 location=f"http://127.0.0.1/private.png?{query}",
             ),
@@ -152,21 +152,21 @@ class DownloadImageUrlsTests(unittest.TestCase):
                     {"urls": ["https://example.com/a.png"]}, ToolContext()
                 )
         self.assertEqual(request_once.call_count, 1)
-        self.assertIn("拒绝非公网图片地址", str(ctx.exception))
+        self.assertIn("拒绝非公网资源地址", str(ctx.exception))
         self.assertNotIn(query, str(ctx.exception))
 
     def test_fake_ip_dns_uses_independently_resolved_public_address(self) -> None:
         fake_ip = "198.18." + "0.8"
         fake_dns = mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images.socket.getaddrinfo",
+            "chatcopilot.core.public_download.socket.getaddrinfo",
             return_value=[(None, None, None, None, (fake_ip, 443))],
         )
         with fake_dns, mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._resolve_hostname_via_doh",
+            "chatcopilot.core.public_download._resolve_hostname_via_doh",
             return_value=("93.184.216.34",),
         ) as secure_resolve, mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
-            return_value=image_tools._ImageHttpResponse(
+            "chatcopilot.core.public_download._request_once",
+            return_value=transport._HttpResponse(
                 status=200,
                 content_type="image/png",
                 data=_PNG,
@@ -183,11 +183,11 @@ class DownloadImageUrlsTests(unittest.TestCase):
     def test_non_fake_private_dns_does_not_use_doh_fallback(self) -> None:
         loopback_ip = "127.0." + "0.2"
         private_dns = mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images.socket.getaddrinfo",
+            "chatcopilot.core.public_download.socket.getaddrinfo",
             return_value=[(None, None, None, None, (loopback_ip, 443))],
         )
         with private_dns, mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._resolve_hostname_via_doh"
+            "chatcopilot.core.public_download._resolve_hostname_via_doh"
         ) as secure_resolve, bind_workspace_service(
             _WorkspaceService(self.root)
         ), self.assertRaises(RuntimeError) as ctx:
@@ -196,17 +196,17 @@ class DownloadImageUrlsTests(unittest.TestCase):
             )
 
         secure_resolve.assert_not_called()
-        self.assertIn("拒绝非公网图片地址", str(ctx.exception))
+        self.assertIn("拒绝非公网资源地址", str(ctx.exception))
 
     def test_doh_fallback_rejects_private_answer(self) -> None:
         fake_ip = "198.18." + "0.9"
         loopback_ip = "127.0." + "0.3"
         fake_dns = mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images.socket.getaddrinfo",
+            "chatcopilot.core.public_download.socket.getaddrinfo",
             return_value=[(None, None, None, None, (fake_ip, 443))],
         )
         with fake_dns, mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._resolve_hostname_via_doh",
+            "chatcopilot.core.public_download._resolve_hostname_via_doh",
             return_value=(loopback_ip,),
         ), bind_workspace_service(_WorkspaceService(self.root)), self.assertRaises(
             RuntimeError
@@ -215,7 +215,7 @@ class DownloadImageUrlsTests(unittest.TestCase):
                 {"urls": ["https://example.com/a.png"]}, ToolContext()
             )
 
-        self.assertIn("拒绝非公网图片地址", str(ctx.exception))
+        self.assertIn("拒绝非公网资源地址", str(ctx.exception))
 
     def test_doh_resolver_pins_bootstrap_address(self) -> None:
         payload = json.dumps(
@@ -234,34 +234,34 @@ class DownloadImageUrlsTests(unittest.TestCase):
         connection.getresponse.return_value = response
 
         with mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._PinnedHTTPSConnection",
+            "chatcopilot.core.public_download._PinnedHTTPSConnection",
             return_value=connection,
         ) as pinned:
-            addresses = image_tools._resolve_hostname_via_doh("example.com")
+            addresses = transport._resolve_hostname_via_doh("example.com")
 
         self.assertEqual(addresses, ("93.184.216.34",))
         pinned.assert_called_once_with(
-            image_tools._IMAGE_DOH_HOST,
+            transport._DOH_HOST,
             443,
-            image_tools._IMAGE_DOH_BOOTSTRAP_ADDRESSES[0],
+            transport._DOH_BOOTSTRAP_ADDRESSES[0],
         )
         connection.request.assert_called_once_with(
             "GET",
             "/dns-query?name=example.com&type=A",
             headers={
                 "Accept": "application/dns-json",
-                "User-Agent": image_tools._IMAGE_REQUEST_HEADERS["User-Agent"],
+                "User-Agent": transport._REQUEST_HEADERS["User-Agent"],
             },
         )
         connection.close.assert_called_once()
 
     def test_redirect_limit_is_enforced(self) -> None:
         redirects = [
-            image_tools._ImageHttpResponse(status=302, location=f"/redirect-{index}")
+            transport._HttpResponse(status=302, location=f"/redirect-{index}")
             for index in range(6)
         ]
         with self._public_dns(), mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
+            "chatcopilot.core.public_download._request_once",
             side_effect=redirects,
         ) as request_once, bind_workspace_service(_WorkspaceService(self.root)):
             with self.assertRaises(RuntimeError) as ctx:
@@ -273,8 +273,8 @@ class DownloadImageUrlsTests(unittest.TestCase):
 
     def test_mime_must_match_image_signature(self) -> None:
         with self._public_dns(), mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
-            return_value=image_tools._ImageHttpResponse(
+            "chatcopilot.core.public_download._request_once",
+            return_value=transport._HttpResponse(
                 status=200,
                 content_type="image/jpeg",
                 data=_PNG,
@@ -304,8 +304,8 @@ class DownloadImageUrlsTests(unittest.TestCase):
 
         connection = mock.Mock()
         connection.getresponse.return_value = RawResponse()
-        resolved = image_tools._ResolvedPublicUrl(
-            parsed=image_tools.urllib.parse.urlsplit(
+        resolved = transport._ResolvedPublicUrl(
+            parsed=transport.urllib.parse.urlsplit(
                 "https://example.com/image.png?variant=large"
             ),
             host="example.com",
@@ -313,19 +313,19 @@ class DownloadImageUrlsTests(unittest.TestCase):
             addresses=("93.184.216.34",),
         )
         with mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._PinnedHTTPSConnection",
+            "chatcopilot.core.public_download._PinnedHTTPSConnection",
             return_value=connection,
         ) as pinned, self.assertRaises(ValueError) as ctx:
-            image_tools._request_image_once(resolved, max_bytes=100)
+            transport._request_once(resolved, max_bytes=100)
 
         pinned.assert_called_once_with("example.com", 443, "93.184.216.34")
         connection.request.assert_called_once_with(
             "GET",
             "/image.png?variant=large",
-            headers=image_tools._IMAGE_REQUEST_HEADERS,
+            headers=transport._REQUEST_HEADERS,
         )
         connection.close.assert_called_once()
-        self.assertIn("图片超过大小上限", str(ctx.exception))
+        self.assertIn("资源超过大小上限", str(ctx.exception))
 
     def test_streamed_response_enforces_size_without_content_length(self) -> None:
         class RawResponse:
@@ -343,20 +343,20 @@ class DownloadImageUrlsTests(unittest.TestCase):
 
         connection = mock.Mock()
         connection.getresponse.return_value = RawResponse()
-        resolved = image_tools._ResolvedPublicUrl(
-            parsed=image_tools.urllib.parse.urlsplit("http://example.com/image.png"),
+        resolved = transport._ResolvedPublicUrl(
+            parsed=transport.urllib.parse.urlsplit("http://example.com/image.png"),
             host="example.com",
             port=80,
             addresses=("93.184.216.34",),
         )
         with mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._PinnedHTTPConnection",
+            "chatcopilot.core.public_download._PinnedHTTPConnection",
             return_value=connection,
         ), self.assertRaises(ValueError) as ctx:
-            image_tools._request_image_once(resolved, max_bytes=100)
+            transport._request_once(resolved, max_bytes=100)
 
         connection.close.assert_called_once()
-        self.assertIn("图片超过大小上限", str(ctx.exception))
+        self.assertIn("资源超过大小上限", str(ctx.exception))
 
     def test_workspace_capability_exposes_download_image_tool(self) -> None:
         names = {tool.name for tool in discover_tools(tool_packs=("workspace.read_write",))}
@@ -364,8 +364,8 @@ class DownloadImageUrlsTests(unittest.TestCase):
         self.assertIn("send_image_urls_to_user", names)
 
     def test_explicit_large_budget_and_six_images_are_not_silently_clamped(self) -> None:
-        with self._public_dns(), mock.patch.object(image_tools, "_request_image_once", return_value=
-                image_tools._ImageHttpResponse(status=200, content_type="image/png", data=_PNG)) as request, \
+        with self._public_dns(), mock.patch.object(transport, "_request_once", return_value=
+                transport._HttpResponse(status=200, content_type="image/png", data=_PNG)) as request, \
                 bind_workspace_service(_WorkspaceService(self.root)):
             result = workspace_tools._handler_download_image_urls({
                 "urls": [f"https://example.com/{i}.png" for i in range(6)],
@@ -375,7 +375,7 @@ class DownloadImageUrlsTests(unittest.TestCase):
         self.assertEqual(request.call_args_list[0].kwargs["max_bytes"], 30 * 1024 * 1024)
 
     def test_explicit_oversized_budget_is_rejected_before_download(self) -> None:
-        with mock.patch.object(image_tools, "_download_image_batch") as download:
+        with mock.patch("chatcopilot.agent.tools.builtin.workspace.images._download_image_batch") as download:
             with self.assertRaisesRegex(ValueError, "超过单文件预算"):
                 workspace_tools._handler_download_image_urls({
                     "urls": ["https://example.com/a.png"], "max_bytes": 64 * 1024 * 1024,
@@ -402,11 +402,11 @@ class DownloadImageUrlsTests(unittest.TestCase):
         try:
             # Exercise the transport with a real loopback socket; public URL
             # admission has separate tests and isn't bypassed in production.
-            resolved = image_tools._ResolvedPublicUrl(
-                image_tools.urllib.parse.urlsplit(f"http://127.0.0.1:{server.server_port}/image.png"),
+            resolved = transport._ResolvedPublicUrl(
+                transport.urllib.parse.urlsplit(f"http://127.0.0.1:{server.server_port}/image.png"),
                 "127.0.0.1", server.server_port, ("127.0.0.1",),
             )
-            response = image_tools._request_image_once(resolved, max_bytes=100)
+            response = transport._request_once(resolved, max_bytes=100)
             self.assertEqual(response.data, _PNG)
         finally:
             server.shutdown()

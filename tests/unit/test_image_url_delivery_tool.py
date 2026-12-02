@@ -14,7 +14,7 @@ from chatcopilot.agent.runtimes.codex import CodexRuntimeAdapter
 from tests.dynamic_tool_fixture import call_dynamic_tool
 from chatcopilot.core.config import LLMConfig, ChatConfig
 from chatcopilot.agent.subagents.selector import is_user_facing
-from chatcopilot.agent.tools.builtin.workspace import images as image_tools
+from chatcopilot.core import public_download as transport
 from chatcopilot.agent.tools.builtin.workspace_tools import TOOLS
 from chatcopilot.agent.tools.executor import ToolExecutor
 from chatcopilot.agent.tools.file_delivery import FileDeliveryResult
@@ -59,8 +59,8 @@ class _WorkspaceService:
         return []
 
 
-def _png_response() -> image_tools._ImageHttpResponse:
-    return image_tools._ImageHttpResponse(
+def _png_response() -> transport._HttpResponse:
+    return transport._HttpResponse(
         status=200,
         content_type="image/png",
         content_length=str(len(_PNG)),
@@ -95,7 +95,7 @@ class ImageUrlDeliveryToolTests(unittest.TestCase):
             return real_getaddrinfo(host, port, *args, **kwargs)
 
         return mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images.socket.getaddrinfo",
+            "chatcopilot.core.public_download.socket.getaddrinfo",
             side_effect=resolve,
         )
 
@@ -120,7 +120,7 @@ class ImageUrlDeliveryToolTests(unittest.TestCase):
             )
 
         with self._public_dns(), mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
+            "chatcopilot.core.public_download._request_once",
             side_effect=[_png_response(), _png_response()],
         ):
             result = self._executor(sender).execute(
@@ -163,9 +163,9 @@ class ImageUrlDeliveryToolTests(unittest.TestCase):
             )
 
         with self._public_dns(), mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
+            "chatcopilot.core.public_download._request_once",
             side_effect=[
-                image_tools._ImageHttpResponse(
+                transport._HttpResponse(
                     status=200,
                     content_type="text/html",
                     data=b"not-an-image",
@@ -194,8 +194,8 @@ class ImageUrlDeliveryToolTests(unittest.TestCase):
         sender = mock.Mock()
         query = "to" + "ken=private-value"
         with self._public_dns(), mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
-            return_value=image_tools._ImageHttpResponse(
+            "chatcopilot.core.public_download._request_once",
+            return_value=transport._HttpResponse(
                 status=200,
                 content_type="text/html",
                 data=b"not-an-image",
@@ -215,7 +215,7 @@ class ImageUrlDeliveryToolTests(unittest.TestCase):
 
     def test_missing_sender_fails_before_network_or_workspace_download(self) -> None:
         with mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once"
+            "chatcopilot.core.public_download._request_once"
         ) as request_once:
             result = self._executor(None).execute(
                 "send_image_urls_to_user",
@@ -231,7 +231,7 @@ class ImageUrlDeliveryToolTests(unittest.TestCase):
     def test_sender_failure_is_unconfirmed_and_not_retried(self) -> None:
         sender = mock.Mock(side_effect=TimeoutError("OneBot timeout"))
         with self._public_dns(), mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
+            "chatcopilot.core.public_download._request_once",
             return_value=_png_response(),
         ):
             result = self._executor(sender).execute(
@@ -248,7 +248,7 @@ class ImageUrlDeliveryToolTests(unittest.TestCase):
     def test_incomplete_sender_receipt_is_not_reported_as_success(self) -> None:
         sender = mock.Mock(return_value=FileDeliveryResult((), (), ""))
         with self._public_dns(), mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
+            "chatcopilot.core.public_download._request_once",
             return_value=_png_response(),
         ):
             result = self._executor(sender).execute(
@@ -264,7 +264,7 @@ class ImageUrlDeliveryToolTests(unittest.TestCase):
         sender = mock.Mock(side_effect=lambda files, message: FileDeliveryResult(
             tuple(Path(p).name for p in files), tuple(files), message))
         with self._public_dns(), mock.patch(
-            "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
+            "chatcopilot.core.public_download._request_once",
             return_value=_png_response(),
         ) as request_once:
             result = self._executor(sender).execute(
@@ -282,8 +282,8 @@ class ImageUrlDeliveryToolTests(unittest.TestCase):
         sender = mock.Mock(side_effect=lambda files, message: FileDeliveryResult(
             tuple(Path(p).name for p in files), tuple(files), message))
         data = b"\x89PNG\r\n\x1a\n" + b"x" * (21 * 1024 * 1024)
-        with self._public_dns(), mock.patch.object(image_tools, "_request_image_once", return_value=
-                image_tools._ImageHttpResponse(status=200, content_type="image/png", data=data)) as request:
+        with self._public_dns(), mock.patch.object(transport, "_request_once", return_value=
+                transport._HttpResponse(status=200, content_type="image/png", data=data)) as request:
             result = self._executor(sender).execute("send_image_urls_to_user", {"urls": ["https://example.com/large.png"]})
         self.assertTrue(result.ok, result.error)
         self.assertEqual(request.call_args.kwargs["max_bytes"], OUTBOUND_FILE_MAX_BYTES)
@@ -349,7 +349,7 @@ class ImageUrlDeliveryToolTests(unittest.TestCase):
             bridge.begin_turn(trace_id="image", parent_span_id="parent", depth=0)
             self.assertEqual(list(bridge.tools), ["send_image_urls_to_user"])
             with self._public_dns(), mock.patch(
-                "chatcopilot.agent.tools.builtin.workspace.images._request_image_once",
+                "chatcopilot.core.public_download._request_once",
                 return_value=_png_response(),
             ):
                 response = call_dynamic_tool(bridge, "send_image_urls_to_user", {"urls": ["https://example.com/a.png"]})
@@ -366,8 +366,8 @@ class ImageUrlDeliveryToolTests(unittest.TestCase):
             now[0] = 301.0
             return _png_response()
         sender = mock.Mock()
-        with self._public_dns(), mock.patch.object(image_tools.time, "monotonic", side_effect=lambda: now[0]), \
-                mock.patch.object(image_tools, "_request_image_once", side_effect=slow_response) as request:
+        with self._public_dns(), mock.patch.object(transport.time, "monotonic", side_effect=lambda: now[0]), \
+                mock.patch.object(transport, "_request_once", side_effect=slow_response) as request:
             result = self._executor(sender).execute("send_image_urls_to_user", {
                 "urls": ["https://example.com/one.png", "https://example.com/two.png"],
             })

@@ -140,9 +140,9 @@ class ImageDeliveryFixture:
             if host in hosts:
                 return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port))]
             raise socket.gaierror("No frozen image DNS response")
-        self.stack.enter_context(patch("chatcopilot.agent.tools.builtin.workspace.images._resolve_image_dns", resolve))
-        self.stack.enter_context(patch("chatcopilot.agent.tools.builtin.workspace.images._PinnedHTTPConnection", Connection))
-        self.stack.enter_context(patch("chatcopilot.agent.tools.builtin.workspace.images._PinnedHTTPSConnection", Connection))
+        self.stack.enter_context(patch("chatcopilot.core.public_download._resolve_dns", resolve))
+        self.stack.enter_context(patch("chatcopilot.core.public_download._PinnedHTTPConnection", Connection))
+        self.stack.enter_context(patch("chatcopilot.core.public_download._PinnedHTTPSConnection", Connection))
 
     async def _start(self):
         self.connection = OneBotFixtureConnection(self.spec.get("delivery", "acknowledged"))

@@ -694,7 +694,7 @@ class ActorTurnExecutor:
                             capability_snapshot=agent_session.capability_snapshot.to_payload())
                 task = AgentTask(
                     text=str(request.canonical_text),
-                    resources=tuple(request.resource_refs),
+                    resources=tuple(request.resource_refs), related_images=request.related_images,
                     turn_context=str(request.turn_context or "") or None,
                     execution=TurnExecutionContext(execution_id=request.run_id,
                         session_id=request.session_id, actor_ref=request.principal.actor_ref,

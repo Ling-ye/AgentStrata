@@ -1,11 +1,6 @@
 """Public-image download and conversation-delivery helpers."""
 from __future__ import annotations
 
-import http.client
-import ipaddress
-import json
-import socket
-import ssl
 import tempfile
 import time
 import urllib.parse
@@ -20,20 +15,14 @@ from chatcopilot.agent.tools.file_delivery import (
 from chatcopilot.core.workspace_context import resolve_workspace
 from chatcopilot.contracts.tools import ToolContext, ToolResult
 from chatcopilot.contracts.resources import (
-    DOWNLOAD_BATCH_TIMEOUT_SECONDS, DOWNLOAD_IO_TIMEOUT_SECONDS,
+    DOWNLOAD_BATCH_TIMEOUT_SECONDS,
     OUTBOUND_FILE_MAX_BYTES, OUTBOUND_RESOURCE_SOURCE_CHARS,
 )
-from chatcopilot.core.download_deadline import apply_download_timeout, remaining_download_seconds
+from chatcopilot.core.download_deadline import remaining_download_seconds
+from chatcopilot.core.public_download import fetch_public_bytes
 
 _IMAGE_DEFAULT_LIMIT = 3
 _IMAGE_DEFAULT_MAX_BYTES = OUTBOUND_FILE_MAX_BYTES
-_IMAGE_TIMEOUT_SECONDS = DOWNLOAD_IO_TIMEOUT_SECONDS
-_IMAGE_MAX_REDIRECTS = 5
-_IMAGE_FAKE_IP_NETWORK = ipaddress.ip_network("198.18." + "0.0/15")
-_IMAGE_DOH_HOST = "cloudflare-dns.com"
-_IMAGE_DOH_BOOTSTRAP_ADDRESSES = ("1.1.1.1", "1.0.0.1")
-_IMAGE_DOH_TIMEOUT_SECONDS = 5
-_IMAGE_DOH_MAX_BYTES = 64 * 1024
 _IMAGE_EXT_BY_MIME = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
@@ -50,72 +39,10 @@ _IMAGE_KIND_BY_MIME = {
     media_type: extension.removeprefix(".").replace("jpg", "jpeg")
     for media_type, extension in _IMAGE_EXT_BY_MIME.items()
 }
-_IMAGE_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
-_IMAGE_REQUEST_HEADERS = {
-    "User-Agent": "AgentStrata/1.0",
-    "Accept": "image/webp,image/png,image/jpeg,image/gif,*/*;q=0.8",
-    "Accept-Encoding": "identity",
-}
-
-
-@dataclass(frozen=True)
-class _ResolvedPublicUrl:
-    parsed: urllib.parse.SplitResult
-    host: str
-    port: int
-    addresses: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class _ImageHttpResponse:
-    status: int
-    content_type: str = ""
-    content_length: str = ""
-    location: str = ""
-    data: bytes = b""
-
-
 @dataclass(frozen=True)
 class _ImageDownloadBatch:
     paths: tuple[Path, ...]
     failures: tuple[str, ...]
-
-
-def _resolve_image_dns(host: str, port: int):
-    """Network dependency seam; public-address validation remains with the downloader."""
-    return socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-
-
-class _PinnedHTTPConnection(http.client.HTTPConnection):
-    def __init__(self, host: str, port: int, address: str) -> None:
-        super().__init__(host, port=port, timeout=_IMAGE_TIMEOUT_SECONDS)
-        self._resolved_address = address
-
-    def connect(self) -> None:
-        self.sock = socket.create_connection(
-            (self._resolved_address, self.port),
-            self.timeout,
-            self.source_address,
-        )
-
-
-class _PinnedHTTPSConnection(http.client.HTTPSConnection):
-    def __init__(self, host: str, port: int, address: str) -> None:
-        super().__init__(
-            host,
-            port=port,
-            timeout=_IMAGE_TIMEOUT_SECONDS,
-            context=ssl.create_default_context(),
-        )
-        self._resolved_address = address
-
-    def connect(self) -> None:
-        self.sock = socket.create_connection(
-            (self._resolved_address, self.port),
-            self.timeout,
-            self.source_address,
-        )
-        self.sock = self._context.wrap_socket(self.sock, server_hostname=self.host)
 
 
 def _handler_download_image_urls(
@@ -287,7 +214,9 @@ def _download_image_batch(
 
 
 def _download_one_image_url(out_dir: Path, url: str, *, max_bytes: int, deadline: float) -> Path:
-    data, content_type = _fetch_image_url(url, max_bytes=max_bytes, deadline=deadline)
+    data, content_type = fetch_public_bytes(
+        url, max_bytes=max_bytes, deadline=deadline, accept="image/webp,image/png,image/jpeg,image/gif,*/*;q=0.8",
+    )
     remaining_download_seconds(deadline)
     kind = _detect_image_kind(data)
     if kind is None:
@@ -308,245 +237,6 @@ def _download_one_image_url(out_dir: Path, url: str, *, max_bytes: int, deadline
     ) as handle:
         handle.write(data)
         return Path(handle.name)
-
-
-def _fetch_image_url(url: str, *, max_bytes: int, deadline: float) -> tuple[bytes, str]:
-    current_url = url
-    visited: set[str] = set()
-    for redirect_count in range(_IMAGE_MAX_REDIRECTS + 1):
-        remaining_download_seconds(deadline)
-        if current_url in visited:
-            raise ValueError("图片 URL 重定向形成循环")
-        visited.add(current_url)
-        resolved = _resolve_public_url(current_url)
-        response = _request_image_once(resolved, max_bytes=max_bytes, deadline=deadline)
-        if response.status in _IMAGE_REDIRECT_STATUSES:
-            if redirect_count >= _IMAGE_MAX_REDIRECTS:
-                raise ValueError(f"图片 URL 重定向超过 {_IMAGE_MAX_REDIRECTS} 次")
-            if not response.location:
-                raise ValueError("图片 URL 重定向缺少 Location")
-            current_url = urllib.parse.urljoin(current_url, response.location)
-            continue
-        if response.status < 200 or response.status >= 300:
-            raise ValueError(f"图片请求返回 HTTP {response.status}")
-        return response.data, response.content_type
-    raise ValueError(f"图片 URL 重定向超过 {_IMAGE_MAX_REDIRECTS} 次")
-
-
-def _resolve_public_url(url: str) -> _ResolvedPublicUrl:
-    parsed = urllib.parse.urlsplit(url)
-    scheme = parsed.scheme.lower()
-    if scheme not in {"http", "https"}:
-        raise ValueError("只允许 http/https 图片 URL")
-    if parsed.username is not None or parsed.password is not None:
-        raise ValueError("图片 URL 不允许携带用户信息")
-    if not parsed.hostname:
-        raise ValueError("图片 URL 缺少 host")
-    try:
-        port = parsed.port or (443 if scheme == "https" else 80)
-    except ValueError as exc:
-        raise ValueError("图片 URL 端口无效") from exc
-
-    raw_host = parsed.hostname.strip()
-    try:
-        literal_ip = ipaddress.ip_address(raw_host)
-    except ValueError:
-        literal_ip = None
-    if literal_ip is not None:
-        _require_public_address(literal_ip)
-        host = raw_host
-        addresses = (str(literal_ip),)
-    else:
-        host = raw_host.encode("idna").decode("ascii")
-        if host.lower() in {"localhost", "localhost.localdomain"}:
-            raise ValueError("拒绝 localhost 图片 URL")
-        try:
-            infos = _resolve_image_dns(host, port)
-        except socket.gaierror as exc:
-            raise ValueError(f"无法解析图片 URL host: {host}") from exc
-        resolved_addresses: list[str] = []
-        for info in infos:
-            sockaddr = info[4]
-            if not sockaddr:
-                continue
-            ip_text = str(sockaddr[0]).split("%", 1)[0]
-            try:
-                address = ipaddress.ip_address(ip_text)
-            except ValueError as exc:
-                raise ValueError("图片 URL DNS 返回无效地址") from exc
-            normalized = str(address)
-            if normalized not in resolved_addresses:
-                resolved_addresses.append(normalized)
-        if not resolved_addresses:
-            raise ValueError(f"图片 URL host 未解析到地址: {host}")
-        if all(_is_fake_ip_address(address) for address in resolved_addresses):
-            # Transparent proxies may synthesize RFC 2544 addresses. Resolve through a
-            # pinned public DoH endpoint instead of connecting to the reserved address.
-            resolved_addresses = list(_resolve_hostname_via_doh(host))
-        for address in resolved_addresses:
-            _require_public_address(ipaddress.ip_address(address))
-        addresses = tuple(resolved_addresses)
-    return _ResolvedPublicUrl(parsed, host, port, addresses)
-
-
-def _is_fake_ip_address(address: str) -> bool:
-    try:
-        parsed = ipaddress.ip_address(address)
-    except ValueError:
-        return False
-    return isinstance(parsed, ipaddress.IPv4Address) and parsed in _IMAGE_FAKE_IP_NETWORK
-
-
-def _resolve_hostname_via_doh(host: str) -> tuple[str, ...]:
-    for record_name, record_type in (("A", 1), ("AAAA", 28)):
-        document = _request_doh_document(host, record_name)
-        if int(document.get("Status", -1)) != 0:
-            raise ValueError("安全公网 DNS 查询未成功")
-        questions = document.get("Question")
-        if not isinstance(questions, list) or host.lower() not in {
-            str(item.get("name") or "").rstrip(".").lower()
-            for item in questions
-            if isinstance(item, dict)
-        }:
-            raise ValueError("安全公网 DNS 回应与请求不匹配")
-        resolved: list[str] = []
-        answers = document.get("Answer")
-        if not isinstance(answers, list):
-            answers = []
-        for answer in answers:
-            if not isinstance(answer, dict) or answer.get("type") != record_type:
-                continue
-            try:
-                address = ipaddress.ip_address(str(answer.get("data") or ""))
-            except ValueError as exc:
-                raise ValueError("安全公网 DNS 返回无效地址") from exc
-            _require_public_address(address)
-            normalized = str(address)
-            if normalized not in resolved:
-                resolved.append(normalized)
-            if len(resolved) >= 16:
-                break
-        if resolved:
-            return tuple(resolved)
-    raise ValueError("安全公网 DNS 未返回可用地址")
-
-
-def _request_doh_document(host: str, record_type: str) -> dict[str, Any]:
-    path = "/dns-query?" + urllib.parse.urlencode(
-        {"name": host, "type": record_type}
-    )
-    last_error: Exception | None = None
-    for address in _IMAGE_DOH_BOOTSTRAP_ADDRESSES:
-        connection = _PinnedHTTPSConnection(_IMAGE_DOH_HOST, 443, address)
-        connection.timeout = _IMAGE_DOH_TIMEOUT_SECONDS
-        try:
-            connection.request(
-                "GET",
-                path,
-                headers={
-                    "Accept": "application/dns-json",
-                    "User-Agent": _IMAGE_REQUEST_HEADERS["User-Agent"],
-                },
-            )
-            response = connection.getresponse()
-            if response.status != 200:
-                raise ValueError(f"安全公网 DNS 返回 HTTP {response.status}")
-            content_type = (
-                str(response.getheader("Content-Type") or "")
-                .split(";", 1)[0]
-                .strip()
-                .lower()
-            )
-            if content_type != "application/dns-json":
-                raise ValueError("安全公网 DNS 返回了非 JSON 响应")
-            chunks: list[bytes] = []
-            total = 0
-            while True:
-                chunk = response.read(16 * 1024)
-                if not chunk:
-                    break
-                total += len(chunk)
-                if total > _IMAGE_DOH_MAX_BYTES:
-                    raise ValueError("安全公网 DNS 响应超过大小上限")
-                chunks.append(chunk)
-            document = json.loads(b"".join(chunks))
-            if not isinstance(document, dict):
-                raise ValueError("安全公网 DNS 返回格式无效")
-            return document
-        except (OSError, http.client.HTTPException, ValueError) as exc:
-            last_error = exc
-        finally:
-            connection.close()
-    raise ValueError("无法连接安全公网 DNS") from last_error
-
-
-def _request_image_once(
-    resolved: _ResolvedPublicUrl,
-    *,
-    max_bytes: int,
-    deadline: float | None = None,
-) -> _ImageHttpResponse:
-    deadline = time.monotonic() + DOWNLOAD_BATCH_TIMEOUT_SECONDS if deadline is None else deadline
-    last_error: Exception | None = None
-    for address in resolved.addresses:
-        connection: http.client.HTTPConnection
-        if resolved.parsed.scheme.lower() == "https":
-            connection = _PinnedHTTPSConnection(resolved.host, resolved.port, address)
-        else:
-            connection = _PinnedHTTPConnection(resolved.host, resolved.port, address)
-        try:
-            apply_download_timeout(connection, deadline)
-            path = urllib.parse.urlunsplit(
-                ("", "", resolved.parsed.path or "/", resolved.parsed.query, "")
-            )
-            connection.request("GET", path, headers=_IMAGE_REQUEST_HEADERS)
-            apply_download_timeout(connection, deadline)
-            response_socket = connection.sock
-            response = connection.getresponse()
-            content_type = str(response.getheader("Content-Type") or "").split(";", 1)[0].strip().lower()
-            content_length = str(response.getheader("Content-Length") or "").strip()
-            location = str(response.getheader("Location") or "").strip()
-            if response.status in _IMAGE_REDIRECT_STATUSES:
-                return _ImageHttpResponse(
-                    status=response.status,
-                    content_type=content_type,
-                    content_length=content_length,
-                    location=location,
-                )
-            if content_length:
-                try:
-                    announced = int(content_length)
-                except ValueError:
-                    announced = 0
-                if announced > max_bytes:
-                    raise ValueError(f"图片超过大小上限: {announced} > {max_bytes}")
-            chunks: List[bytes] = []
-            total = 0
-            while True:
-                apply_download_timeout(connection, deadline, sock=response_socket)
-                chunk = response.read1(min(64 * 1024, max_bytes - total + 1))
-                if not chunk:
-                    break
-                total += len(chunk)
-                if total > max_bytes:
-                    raise ValueError(f"图片超过大小上限: {total} > {max_bytes}")
-                chunks.append(chunk)
-            return _ImageHttpResponse(
-                status=response.status,
-                content_type=content_type,
-                content_length=content_length,
-                data=b"".join(chunks),
-            )
-        except (OSError, http.client.HTTPException) as exc:
-            last_error = exc
-        finally:
-            connection.close()
-    raise ValueError("无法连接图片地址") from last_error
-
-
-def _require_public_address(ip: ipaddress._BaseAddress) -> None:
-    if not ip.is_global:
-        raise ValueError(f"拒绝非公网图片地址: {ip}")
 
 
 def _safe_url_label(url: str) -> str:

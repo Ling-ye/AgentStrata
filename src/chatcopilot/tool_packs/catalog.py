@@ -158,6 +158,11 @@ _BUILTIN_TOOL_PACKS_DATA: dict[str, ToolPackEntry] = {
         policy_module="chatcopilot.external_tools.web_fetch.tool_pack_policies",
         policy_builder="build_web_fetch_pack",
     ),
+    "workspace.images": _entry(
+        "workspace.images",
+        "chatcopilot.agent.tools.builtin.workspace.image_tools",
+        "Read image regions and render annotated images or text cards.",
+    ),
     "workspace.read_write": _entry(
         "workspace.read_write",
         "chatcopilot.agent.tools.builtin.workspace_tools",

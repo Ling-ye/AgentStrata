@@ -1,5 +1,5 @@
 {
-  "notices_sha256": "5744bbe4986a38989a08283f97cd5c629fd9e97e58022b7d445dbda0133d0034",
+  "notices_sha256": "8e7ce41b626f6b5c19e81b1b02dfbffc847eed745e494017e75e1247d9b2d33c",
   "reviewed_sources_sha256": "b0a3d88ad981b19def4156d8eda60131a78c5a073da826da9d900d1c291fb258",
   "dependencies": [
     {
@@ -9016,6 +9016,36 @@
       },
       "license_files": {
         "pefile-2024.8.26.dist-info/LICENSE": "b44409c067c6da52bfb54bb6624fb11a7b52157c3a13ae1400232f8196e86ad3"
+      }
+    },
+    {
+      "ecosystem": "python",
+      "name": "pillow",
+      "version": "13.0.0",
+      "scopes": [
+        "runtime"
+      ],
+      "artifact_url": "https://files.pythonhosted.org/packages/87/7d/8d02eba9f7ecc87f8e90f731e032cc4773802f2a843763afd0c66a535ff4/pillow-13.0.0-cp313-cp313-win_arm64.whl",
+      "integrity": "sha256:40a266371ece581e5de13b6635ef78d7487824af80561b6ca27694a88c19bc0f",
+      "source_url": "https://files.pythonhosted.org/packages/ce/a4/9cc30690a394a8305e8be4c9036aa16d0dfddadd09079860b582f562496d/pillow-13.0.0.tar.gz",
+      "source_integrity": "sha256:cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510",
+      "license": "MIT-CMU",
+      "upstream_urls": [
+        "Release notes, https://pillow.readthedocs.io/en/stable/releasenotes/index.html",
+        "Changelog, https://github.com/python-pillow/Pillow/releases",
+        "Documentation, https://pillow.readthedocs.io",
+        "Funding, https://tidelift.com/lifter/search/pypi/pillow",
+        "Homepage, https://python-pillow.org",
+        "Mastodon, https://fosstodon.org/@pillow",
+        "Security, https://pillow.readthedocs.io/en/stable/handbook/security.html",
+        "Source, https://github.com/python-pillow/Pillow"
+      ],
+      "upstream_authors": {
+        "Author": "",
+        "Author-email": "Jeffrey 'Alex' Clark <aclark@aclark.net>"
+      },
+      "license_files": {
+        "pillow-13.0.0.dist-info/licenses/LICENSE": "1b2300277a05f419e4e754971f11a99b4ce6bccd7611f798f7edbfaf21727fc7"
       }
     },
     {

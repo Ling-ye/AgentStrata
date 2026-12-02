@@ -5,26 +5,26 @@
     "owner_private": {
       "prompt_chars": 4313,
       "prompt_limit": 4325,
-      "tool_schema_chars": 21030,
-      "tool_schema_limit": 22366
+      "tool_schema_chars": 24089,
+      "tool_schema_limit": 24570
     },
     "owner_group": {
       "prompt_chars": 4311,
       "prompt_limit": 4323,
-      "tool_schema_chars": 21030,
-      "tool_schema_limit": 22366
+      "tool_schema_chars": 24089,
+      "tool_schema_limit": 24570
     },
     "user_private": {
       "prompt_chars": 3460,
       "prompt_limit": 3479,
-      "tool_schema_chars": 7602,
-      "tool_schema_limit": 8059
+      "tool_schema_chars": 9368,
+      "tool_schema_limit": 9825
     },
     "user_group": {
       "prompt_chars": 3458,
       "prompt_limit": 3477,
-      "tool_schema_chars": 7602,
-      "tool_schema_limit": 8059
+      "tool_schema_chars": 9368,
+      "tool_schema_limit": 9825
     }
   }
 }

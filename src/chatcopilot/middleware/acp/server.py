@@ -1158,6 +1158,9 @@ class AcpChatAgent(Agent):
                             "media_type": item.media_type,
                             "size_bytes": item.size_bytes,
                             "sha256": item.sha256,
+                            **({"model_view": {"media_type": item.model_view.media_type,
+                                               "size_bytes": item.model_view.size_bytes,
+                                               "sha256": item.model_view.sha256}} if item.model_view else {}),
                         }
                         for item in event.resources
                     ],
@@ -1184,6 +1187,9 @@ class AcpChatAgent(Agent):
                             "media_type": item.media_type,
                             "size_bytes": item.size_bytes,
                             "sha256": item.sha256,
+                            **({"model_view": {"media_type": item.model_view.media_type,
+                                               "size_bytes": item.model_view.size_bytes,
+                                               "sha256": item.model_view.sha256}} if item.model_view else {}),
                         }
                         for item in event.resources
                     ],

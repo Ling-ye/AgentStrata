@@ -77,11 +77,11 @@ def test_private_storage_rejects_hard_links(tmp_path):
 
 
 def test_resource_publication_keeps_the_pinned_file_identity(tmp_path):
-    from chatcopilot.application.resources.service import _publish_file_atomic
+    from chatcopilot.core.file_publication import publish_new_file
     fs.tighten(tmp_path)
     descriptor = fs.open(tmp_path, os.O_RDONLY | fs.O_DIRECTORY | fs.O_NOFOLLOW)
     try:
-        identity = _publish_file_atomic(descriptor, name="capture.png", data=b"fixture image resource")
+        identity = publish_new_file(descriptor, name="capture.png", data=b"fixture image resource")
     finally:
         os.close(descriptor)
     metadata = fs.lstat(tmp_path / "capture.png")

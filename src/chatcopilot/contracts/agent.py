@@ -35,12 +35,19 @@ class ResourceRef:
 
 
 @dataclass(frozen=True)
+class RelatedImages:
+    origin: Literal["reply", "previous"]
+    images: tuple[ResourceRef, ...]
+
+
+@dataclass(frozen=True)
 class AgentTask:
     text: str
     resources: tuple[ResourceRef, ...] = ()
     turn_context: str | None = None
     metadata: Mapping[str, Any] = field(default_factory=dict)
     execution: TurnExecutionContext = field(default_factory=TurnExecutionContext)
+    related_images: RelatedImages | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "resources", tuple(self.resources))
@@ -251,13 +258,21 @@ class LlmCallFinished:
 
 
 @dataclass(frozen=True)
+class ImageByteIdentity:
+    media_type: str
+    size_bytes: int
+    sha256: str
+
+
+@dataclass(frozen=True)
 class InputResourceReceipt:
-    """Path-free identity for one image actually included in a runtime request."""
+    """Source identity and, when transformed, the actual model-facing bytes."""
 
     sequence: int
     media_type: str
     size_bytes: int
     sha256: str
+    model_view: ImageByteIdentity | None = None
 
 
 @dataclass(frozen=True)

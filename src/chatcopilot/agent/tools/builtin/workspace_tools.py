@@ -9,6 +9,7 @@ from typing import List
 
 from chatcopilot.contracts.tool_packs import static_tool_provider
 from chatcopilot.contracts.tools import ToolDef, object_schema
+from chatcopilot.agent.tools.builtin.workspace.artifacts import TOOLS as ARTIFACT_TOOLS
 from chatcopilot.agent.tools.builtin.workspace.diagnostics import (
     _handler_get_job_status as _handler_get_job_status,
     _handler_get_task_status as _handler_get_task_status,
@@ -433,6 +434,8 @@ TOOLS: List[ToolDef] = [
         module=__name__,
     ),
 ]
+
+TOOLS.extend(ARTIFACT_TOOLS)
 
 TOOL_PROVIDER = static_tool_provider(
     "workspace",

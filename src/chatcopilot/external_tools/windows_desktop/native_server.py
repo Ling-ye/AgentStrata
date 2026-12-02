@@ -7,7 +7,7 @@ import os
 import subprocess
 import sys
 
-TOOLS = ("ObservePrimary", "Snapshot", "Screenshot", "DisplayInventory", "App", "Click", "Type",
+TOOLS = ("ObservePrimary", "ObserveDisplay", "Snapshot", "Screenshot", "DisplayInventory", "App", "Click", "Type",
          "Scroll", "Move", "Shortcut", "WaitFor", "ControlStatus")
 UPSTREAM_VERSION = "0.8.8"
 
@@ -50,29 +50,42 @@ def main():
     from fastmcp.utilities.types import Image
     from mcp.types import ToolAnnotations
 
-    # This one additional tool only reads a screenshot, exactly like Screenshot.
-    control_policy.OTHER = control_policy.OTHER | {"ObservePrimary"}
-    control_policy.CLASSIFIED_TOOLS = control_policy.CLASSIFIED_TOOLS | {"ObservePrimary"}
+    observers = {"ObservePrimary", "ObserveDisplay"}
+    control_policy.OTHER = control_policy.OTHER | observers
+    control_policy.CLASSIFIED_TOOLS = control_policy.CLASSIFIED_TOOLS | observers
     server = upstream._build_mcp()
 
-    @server.tool(name="ObservePrimary", description=(
-        "Observe only the system's primary display. Returns the current image and physical bounds. "
-        "Read-only, without mouse/keyboard actions or window contents from other displays."),
-        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False))
-    def observe_primary():
-        desktop = upstream._get_desktop()
-        display = next(value for value in desktop.get_displays() if value.primary)
+    def capture_display(desktop, display, tool_name):
         rect = display.rect
         region = [rect.left, rect.top, rect.right, rect.bottom]
         capture = capture_desktop_state(desktop, use_vision=True, use_dom=False, use_annotation=False,
             use_ui_tree=False, width_reference_line=None, height_reference_line=None,
-            display=[display.index], region=region, tool_name="ObservePrimary")
+            display=[display.index], region=region, tool_name=tool_name)
         pixels = capture["screenshot_bytes"]
         if not pixels:
-            raise RuntimeError("Primary display capture returned no image")
-        return [json.dumps({"display": display.index, "primary": True, "region": region,
+            raise RuntimeError("Display capture returned no image")
+        image = Image(data=pixels, format="png").to_image_content()
+        image = image.model_copy(update={"meta": {"agentstrata/desktop-region": region}})
+        return [json.dumps({"display": display.index, "primary": display.primary, "region": region,
                             "coordinate_space": "physical virtual-desktop pixels"}),
-                Image(data=pixels, format="png").to_image_content()]
+                image]
+
+    read_only = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
+
+    @server.tool(name="ObservePrimary", description="Observe only the primary display and its physical bounds.", annotations=read_only)
+    def observe_primary():
+        desktop = upstream._get_desktop()
+        primary = next(display for display in desktop.get_displays() if display.primary)
+        return capture_display(desktop, primary, "ObservePrimary")
+
+    @server.tool(name="ObserveDisplay", description="Observe one display by DisplayInventory index, with its physical bounds.",
+                 annotations=read_only)
+    def observe_display(index: int):
+        desktop = upstream._get_desktop()
+        display = next((item for item in desktop.get_displays() if item.index == index), None)
+        if display is None:
+            raise ValueError("Display index is not in the current inventory")
+        return capture_display(desktop, display, "ObserveDisplay")
 
     upstream.main(args=["serve", "--transport", "stdio", "--tools", ",".join(TOOLS),
                         "--control-policy", "relaxed"], prog_name="agentstrata-desktop-mcp")
