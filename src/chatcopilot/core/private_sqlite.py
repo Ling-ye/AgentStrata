@@ -81,20 +81,26 @@ def _record_error(error: BaseException, database: str, phase: str) -> None:
     logger.error("Private storage failure %s\n%s", json_text(details), frames)
 
 
+def _make_windows_directory(path: Path) -> None:
+    # Elevated processes may otherwise create objects owned by Administrators.
+    if not path.parent.exists() and path.parent != path:
+        _make_windows_directory(path.parent)
+    try:
+        fs.mkdir(path, 0o700)
+    except FileExistsError:
+        if not path.is_dir():
+            raise
+
+
 def private_directory(path: Path, *, create: bool = True) -> Path:
     if os.name == "nt":
         from chatcopilot.core.windows_storage import reject_reparse
         path = path.absolute()
         reject_reparse(path)
         if create:
-            try:
-                path.mkdir(parents=True, mode=0o700)
-            except FileExistsError:
-                pass
-            else:
-                fs.tighten(path)
+            _make_windows_directory(path)
         info = fs.lstat(path)
-        if not create and not stat.S_ISDIR(info.st_mode):
+        if not stat.S_ISDIR(info.st_mode):
             raise ValueError("private storage directory has an unsafe type")
         return path
     path = path.absolute()
@@ -114,7 +120,7 @@ def private_directory(path: Path, *, create: bool = True) -> Path:
 def repair_owned_private_directory(path: Path) -> Path:
     """Create or tighten one application-owned directory without relaxing trust checks."""
     if os.name == "nt":
-        path.mkdir(parents=True, mode=0o700, exist_ok=True)
+        _make_windows_directory(path.absolute())
         fs.tighten(path)
         return private_directory(path)
     path = path.absolute()
