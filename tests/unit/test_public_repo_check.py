@@ -29,6 +29,7 @@ def test_github_advisory_page_is_not_a_code_repository():
     checker = _load_checker()
     url = "https://github.com/advisories/GHSA-rr9w-vmjp-9cg9"
     assert checker.scan_text(f"[Pillow]({url})", path="docs/guides/development.md") == []
+    assert checker.scan_text(f'url = "{url}"', path="tests/example.py") == []
     for other in (url + ".git", url + "/tree/main", url.replace("GHSA-", "other-")):
         assert "unexpected-code-repository" in {
             finding.rule for finding in checker.scan_text(other, path="README.md")
