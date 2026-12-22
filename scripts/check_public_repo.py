@@ -267,6 +267,9 @@ GITHUB_RAW_REPO_RE = re.compile(
     r"(?i)https?://raw\.githubusercontent\.com/"
     r"(?P<owner>Ling-ye)/(?P<repo>[A-Za-z0-9_.-]+)"
 )
+GITHUB_ADVISORY_URL_RE = re.compile(
+    r"https://github\.com/advisories/GHSA(?:-[23456789cfghjmpqrvwx]{4}){3}(?=$|[\s)>])"
+)
 ANY_GITHUB_REPO_RE = re.compile(
     r"(?i)(?:https?://(?:www\.)?github\.com/|git@github\.com:|"
     r"ssh://git@github\.com/|(?<![A-Za-z0-9.])github\.com/)"
@@ -621,6 +624,8 @@ def _scan_maintainer_repositories(line: str, *, path: str, line_number: int) -> 
         for match in pattern.finditer(line):
             owner = match.group("owner").casefold()
             if owner in GITHUB_NON_REPOSITORY_NAMESPACES:
+                continue
+            if owner == "advisories" and GITHUB_ADVISORY_URL_RE.match(line, match.start()):
                 continue
             repository = match.group("repo").removesuffix(".git")
             identity = _normalized_repository("github.com", f"{owner}/{repository}")
