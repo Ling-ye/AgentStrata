@@ -3,12 +3,9 @@ from __future__ import annotations
 
 from dataclasses import replace
 from hashlib import sha256
-from io import BytesIO
 import os
 from pathlib import Path
 from uuid import uuid4
-
-from PIL import Image
 
 from chatcopilot.agent.tools.builtin.workspace.artifacts import _destination, _publish, _FILE
 from chatcopilot.contracts.tool_packs import static_tool_provider
@@ -19,7 +16,7 @@ from chatcopilot.core.file_publication import open_directory_no_links
 from chatcopilot.core.image_content import HARD_IMAGE_INPUT_MAX_BYTES, validate_image_bytes, validate_image_file
 from chatcopilot.core.image_geometry import image_section, map_pixel
 from chatcopilot.core.image_render import annotate, text_card
-from chatcopilot.core.image_views import checked_box, encode_png, oriented_pixels, preview_pixels
+from chatcopilot.core.image_views import checked_box, encode_png, open_validated_image, oriented_pixels, preview_pixels
 from chatcopilot.core.tool_images import store_tool_images
 
 
@@ -87,7 +84,7 @@ def _read(args, ctx: ToolContext) -> ToolResult:
                 preview = preview_pixels(crop, photographic=photographic)
         else:
             preview = preview_pixels(original, photographic=photographic)
-    with Image.open(BytesIO(preview.data)) as view:
+    with open_validated_image(preview) as view:
         preview_size = list(view.size)
     ref, = store_tool_images((preview,), ctx.tool_image_root)
     geometry = {"source_sha256": source.sha256, "original_size": list(size), "box": list(region), "preview_size": preview_size}

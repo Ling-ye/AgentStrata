@@ -1,4 +1,4 @@
-"""Private process entry points for the pinned Python 3.10 GPT-SoVITS environment."""
+"""Private process entry points for the pinned GPT-SoVITS environment."""
 from __future__ import annotations
 
 import argparse

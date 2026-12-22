@@ -5,7 +5,7 @@ from dataclasses import asdict
 from pathlib import Path
 import struct
 
-from .repository import extract_zip, image_info, private_directory, write_json
+from .repository import RASTER_FORMATS, extract_zip, image_info, private_directory, write_json
 from .neck_binding import bind_neck_to_head
 from .head_binding import HEAD_YAW_SCALE, soften_head_yaw
 from .types import GenerationError, MAX_EXPANDED, MAX_FILES, MAX_PIXELS
@@ -121,7 +121,7 @@ class AutomaticRigger:
         for layer in sorted(stack.layers, key=lambda x: x.draw_order):
             if layer.semantic_role.value in {"eye_closed_l", "eye_closed_r", "blush", "mouth_cavity"}:
                 continue
-            with Image.open(layer.texture_path) as image:
+            with Image.open(layer.texture_path, formats=RASTER_FORMATS) as image:
                 preview.alpha_composite(image.convert("RGBA"))
         preview.thumbnail((768, 1024))
         preview.save(destination / "preview.png")

@@ -1,6 +1,7 @@
 """Prepare a pinned, separate Windows GPT-SoVITS runtime for this plugin."""
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -34,12 +35,26 @@ def _archive(item: dict, path: Path, destination: Path) -> None:
                 shutil.copyfileobj(data, output)
 
 
+def _matches_assets(marker: Path, manifest_digest: str, document: dict) -> bool:
+    if not marker.is_file():
+        return False
+    recorded = marker.read_text(encoding="utf-8")
+    if recorded == manifest_digest:
+        return True
+    # The previous marker covered the interpreter too. Only that pin may differ.
+    previous = json.dumps({**document, "python": "3.10.21"}, ensure_ascii=False, indent=2) + "\n"
+    return document.get("python") == "3.11.16" and any(
+        recorded == hashlib.sha256(data.encode("utf-8")).hexdigest()
+        for data in (previous, previous.replace("\n", "\r\n"))
+    )
+
+
 def prepare_assets(runtime: Path, cache: Path, manifest: Path) -> Path:
     manifest_digest = sha256(manifest)
     document = json.loads(manifest.read_text(encoding="utf-8"))
     upstream = runtime / "upstream"
     marker = upstream / ".agentstrata-voice-pin"
-    if marker.is_file() and marker.read_text(encoding="utf-8") == manifest_digest:
+    if _matches_assets(marker, manifest_digest, document):
         for item in document["model"]:
             if sha256(relative_file(upstream, item["path"])) != item["sha256"]:
                 raise GenerationError("GPT-SoVITS 权重或基础资源损坏")
@@ -75,10 +90,11 @@ def prepare_assets(runtime: Path, cache: Path, manifest: Path) -> Path:
 def configure_voice(plugin: Path, application: Path, port: int, *, cache: Path | None = None) -> Path:
     from importlib.resources import files
     runtime = private_directory(plugin / "runtime")
-    python = runtime / "voice-venv/Scripts/python.exe"
-    if not python.is_file():
-        raise GenerationError("安装器尚未准备独立 Python 3.10 语音环境")
     pin = Path(str(files(__package__).joinpath("resources/gpt-sovits.lock.json")))
+    version = json.loads(pin.read_text(encoding="utf-8"))["python"]
+    python = runtime / f"voice-venv-{version}/Scripts/python.exe"
+    if not python.is_file():
+        raise GenerationError(f"安装器尚未准备独立 Python {version} 语音环境")
     upstream = prepare_assets(runtime, cache or runtime / "downloads", pin)
     vtuber = application / ".agentstrata-data/plugins/open-llm-vtuber"
     ffmpeg = vtuber / "runtime/tools/ffmpeg/bin/ffmpeg.exe"
