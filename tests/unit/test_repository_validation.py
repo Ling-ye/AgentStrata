@@ -252,6 +252,19 @@ def test_ci_python_checks_primary_runtime_with_locked_dependencies():
     assert "git rev-parse" in gate["run"] and "0000000000000000000000000000000000000000" in gate["run"]
 
 
+@pytest.mark.parametrize(("workflow", "job", "profile"), [
+    ("ci", "python", "python"), ("release", "verify", "full"),
+])
+def test_repository_gate_uses_pinned_uv_for_offline_export(workflow, job, profile):
+    config = yaml.safe_load((ROOT / f".github/workflows/{workflow}.yml").read_text())
+    steps = config["jobs"][job]["steps"]
+    setup = next(step for step in steps if "setup-uv@" in step.get("uses", ""))
+    gate = next(step for step in steps if f"scripts/check_repo.py {profile}" in step.get("run", ""))
+    assert steps.index(setup) < steps.index(gate)
+    assert setup["with"]["version"] == "0.12.5"
+    assert gate["env"]["CHATCOPILOT_HARNESS_UV_BIN"] == "${{ steps." + setup["id"] + ".outputs.uv-path }}"
+
+
 def test_ci_summaries_do_not_override_gates_or_upload_private_reports():
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
     for identifier, profile in (("python", "python"), ("console", "console")):

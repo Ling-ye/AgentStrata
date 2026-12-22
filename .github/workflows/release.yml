@@ -75,6 +75,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Set up locked uv
+        id: locked_uv
         uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           version: "0.12.5"
@@ -114,6 +115,8 @@ jobs:
             --tag "$RELEASE_TAG" \
             --as-of-date-utc "$release_date_utc"
       - name: Run full repository gate
+        env:
+          CHATCOPILOT_HARNESS_UV_BIN: ${{ steps.locked_uv.outputs.uv-path }}
         run: .venv/bin/python scripts/check_repo.py full --keep-going
 
   verify-vtuber:
