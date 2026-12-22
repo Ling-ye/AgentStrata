@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 # AgentStrata release.
 PROJECT_NAME = "AgentStrata"
 PROJECT_REPOSITORY = "https://github.com/Ling-ye/AgentStrata"
-PROJECT_LICENSE = "AGPL-3.0-only"
+PROJECT_LICENSE = "MITNC-1.0"
 PROJECT_COPYRIGHT = "Copyright (C) 2026 Lingye"
 PROJECT_SLUG = "chatcopilot"
 # Storage and deployment directories remain a compatibility contract. Public
@@ -52,7 +52,7 @@ def legal_info() -> dict[str, str | bool]:
         "source_configured": bool(source),
         "license_url": f"{PROJECT_REPOSITORY}/blob/main/LICENSE",
         "notices_url": f"{PROJECT_REPOSITORY}/blob/main/THIRD_PARTY_NOTICES.md",
-        "warranty": "本程序不提供任何担保；你可以依照 AGPL-3.0-only 再分发和修改。",
+        "warranty": f"本程序不提供任何担保。修改和再分发须遵守 {PROJECT_LICENSE}，包括第 2 条的授权限制。",
     }
 
 

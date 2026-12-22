@@ -1,6 +1,6 @@
 {
   "notices_sha256": "8e7ce41b626f6b5c19e81b1b02dfbffc847eed745e494017e75e1247d9b2d33c",
-  "reviewed_sources_sha256": "b0a3d88ad981b19def4156d8eda60131a78c5a073da826da9d900d1c291fb258",
+  "reviewed_sources_sha256": "ac8afa5ecbe520ea25a6a8dd816c44ebcf11314a67c5ca1156bb2dfa6079ae78",
   "dependencies": [
     {
       "ecosystem": "npm",
@@ -4573,7 +4573,7 @@
       "upstream_revision": "ff5771d7165445c42c408bb8a090c8035272218c",
       "preferred_source_url": "https://github.com/kieler/elkjs/archive/refs/tags/0.12.0.tar.gz",
       "reviewed_evidence": {
-        "selected_license": "GPL-3.0 (secondary license; AGPL section 13 combination)",
+        "selected_license": "EPL-2.0",
         "preferred_source_url": "https://github.com/kieler/elkjs/archive/refs/tags/0.12.0.tar.gz",
         "copyright_notice_files": [
           "package/lib/elk.bundled.js"
@@ -4581,9 +4581,9 @@
         "license_urls": [
           "https://raw.githubusercontent.com/spdx/license-list-data/31ba1a50e5397e00a304dbadc76531740e89ee48/text/GPL-3.0-only.txt"
         ],
-        "reason": "Supply the complete standard GPLv3 text from a fixed SPDX revision for the selected secondary-license route, in addition to the package's original EPL and secondary-license notice."
+        "reason": "Use the unmodified elkjs API and worker under EPL-2.0. Keep the upstream secondary-license notice and the supplemental GPL text for reference."
       },
-      "selected_license": "GPL-3.0 (secondary license; AGPL section 13 combination)",
+      "selected_license": "EPL-2.0",
       "license_files": {
         "package/LICENSE.md": "637e81f4a1b6b4079535c499fca05e238cf7605c1ff5b76d60d7da7ce96700c9",
         "package/lib/elk.bundled.js (original copyright/license comment excerpts)": "12b7487a2688a22401531c13a76096288e1db9065e88c7c6ce7d1e5d60928a16",

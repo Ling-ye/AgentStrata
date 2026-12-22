@@ -1,6 +1,6 @@
 # Live2D generator distribution notices
 
-Copyright (C) 2026 Lingye. Original plugin code is AGPL-3.0-only.
+Copyright (C) 2026 Lingye. Original plugin code is MITNC-1.0.
 The complete license is supplied in LICENSE. Corresponding source is the matching
 AgentStrata repository, including the plugin build inputs and source pins.
 

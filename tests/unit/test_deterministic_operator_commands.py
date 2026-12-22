@@ -434,4 +434,4 @@ def test_source_bypasses_owner_control_without_host_query(role):
     assert session.source_notice_seen == {"fixture-operator"}
     sent = [item for item in events if item[0] == "delivery"]
     assert len(sent) == 1
-    assert "AGPL-3.0-only" in str(sent[0])
+    assert "MITNC-1.0" in str(sent[0])

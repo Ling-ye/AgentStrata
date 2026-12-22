@@ -4,7 +4,7 @@
   "private": true,
   "description": "Windows native AgentStrata Live2D desktop companion",
   "author": "Lingye",
-  "license": "AGPL-3.0-only",
+  "license": "LicenseRef-MITNC-1.0",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc && node scripts/resources.cjs",

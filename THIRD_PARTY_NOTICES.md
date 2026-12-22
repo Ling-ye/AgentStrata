@@ -1,6 +1,6 @@
 # Third-party notices
 
-AgentStrata's original code and documentation use **AGPL-3.0-only**; see
+AgentStrata's original code and documentation use **MITNC-1.0**; see
 [COPYRIGHT](COPYRIGHT). Third-party works retain their original copyright,
 licenses and notices and are not relicensed by this file.
 
@@ -61,9 +61,11 @@ dependencies, including optional platform packages. The frontend emits these
 texts at `third-party-notices.txt`; an inventory entry does not mean that its
 component is present in the browser bundle or redistributed in the wheel.
 
-For **elkjs 0.12.0**, upstream declares `EPL-2.0 OR GPL-3.0-or-later`. This AGPL
-application uses its GPLv3 secondary-license route and AGPL section 13's
-combination permission, retaining the EPL and secondary-license notices.
+For **elkjs 0.12.0**, upstream declares `EPL-2.0 OR GPL-3.0-or-later`. AgentStrata
+uses the unmodified library under **EPL-2.0** through its public API and worker.
+The library and its source remain available under the EPL, outside MITNC.
+The original license and secondary-license notices are included in
+[THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
 Preferred Java/GWT source and build scripts are in the
 [elkjs 0.12.0 archive](https://github.com/kieler/elkjs/archive/refs/tags/0.12.0.tar.gz)
 and [ELK 0.12.0 source](https://github.com/eclipse-elk/elk/tree/v0.12.0).
@@ -84,7 +86,7 @@ The [optional integration](integrations/open_llm_vtuber/README.md) keeps upstrea
 applications outside the framework wheel. The Windows native desktop payload
 includes their pinned public sources, patched frontend build, and upstream
 license materials. Models and Live2D SDK retain their own terms. The original
-Python adapter is AGPL-3.0-only. Patches and upstream context have these exceptions:
+Python adapter is MITNC-1.0. Patches and upstream context have these exceptions:
 
 - Backend revision `992309c0aa19845960228f880013d4685fde93b5` uses MIT. Preserve
   its [original license](third_party/Open-LLM-VTuber-LICENSE.txt) and copyright
@@ -92,13 +94,13 @@ Python adapter is AGPL-3.0-only. Patches and upstream context have these excepti
 - Frontend revision `d176e7df2366952e3bacbf12cf9a8b18a4315932` uses
   [Open-LLM-VTuber License 1.0](third_party/Open-LLM-VTuber-Web-LICENSE.txt).
   `agentstrata_vtuber/resources/patches/frontend.patch`, including additions for that frontend, is supplied
-  under those terms and excluded from the default AGPL grant. Paid hosting or
+  under those terms and excluded from the default MITNC grant. Paid hosting or
   access, commercial redistribution/rebranding and commercial embedding require
   the upstream commercial authorization specified there.
 - Models, voices, avatars and Live2D SDK components retain their separate terms.
 
 This remains an external option; its restrictions are not additional conditions
-on the independent AgentStrata AGPL framework.
+on the independent AgentStrata framework under MITNC-1.0.
 
 The native bootstrap separately obtains Windows-MCP at the revision in
 `windows-mcp.lock.json`, its Python/uv environment, and FFmpeg 8.0.1 from
@@ -166,7 +168,7 @@ Before each public release:
 
 ## Console arithmetic and declaration-only development exception
 
-The original `@agentstrata/decimal-arithmetic` component is AGPL-3.0-only and
+The original `@agentstrata/decimal-arithmetic` component is MITNC-1.0 and
 uses decimal.js (MIT) for the arithmetic API consumed by Arco Slider/Rate. The
 npm override resolves Arco's old module name to this repository's own component;
 no upstream number-precision source is copied. Vite/Rollup replaces the former

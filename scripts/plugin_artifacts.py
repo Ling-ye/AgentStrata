@@ -63,14 +63,14 @@ def source_files(source: Path) -> dict[str, bytes]:
         if files[name] != (source.parents[1] / "third_party" / name).read_bytes():
             raise VerificationError("Plugin upstream license differs from the reviewed copy")
     if files["LICENSE"] != (source.parents[1] / "LICENSE").read_bytes():
-        raise VerificationError("Plugin AGPL text differs from the project")
+        raise VerificationError("Plugin license text differs from the project")
     return files
 
 
 def check_metadata(payload: bytes, project: dict) -> None:
     value = BytesParser().parsebytes(payload)
     if (value["Name"] != project["name"] or value["Version"] != project["version"]
-            or value["License-Expression"] != "AGPL-3.0-only"
+            or value["License-Expression"] != "LicenseRef-MITNC-1.0"
             or SpecifierSet(value["Requires-Python"]) != SpecifierSet(project["requires-python"])
             or set(value.get_all("License-File", [])) != set(project["license-files"])
             or {str(Requirement(v)) for v in value.get_all("Requires-Dist", [])}

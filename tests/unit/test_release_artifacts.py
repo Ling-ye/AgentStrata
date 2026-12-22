@@ -101,7 +101,7 @@ def test_wheel_must_preserve_reviewed_copyright(tmp_path):
 def test_wheel_rejects_outdated_project_license(tmp_path):
     verifier = _load_verifier()
     wheel = tmp_path / "agentstrata-1.0-py3-none-any.whl"
-    metadata = _metadata_payload(verifier).replace(b"License-Expression: AGPL-3.0-only", b"License-Expression: MIT")
+    metadata = _metadata_payload(verifier).replace(b"License-Expression: LicenseRef-MITNC-1.0", b"License-Expression: MIT")
     _write_test_wheel(wheel, verifier, metadata_payload=metadata)
     with pytest.raises(verifier.VerificationError, match="License-Expression"):
         verifier.validate_wheel(wheel)
@@ -124,7 +124,7 @@ def _metadata_payload(
         f"Name: {identity.name}",
         f"Version: {version}",
         f"Requires-Python: {source_project['requires-python']}",
-        "License-Expression: AGPL-3.0-only",
+        "License-Expression: LicenseRef-MITNC-1.0",
         *(f"License-File: {name}" for name in sorted(verifier.LEGAL_SOURCE_FILES)),
         *(f"Requires-Dist: {requirement}" for requirement in requirements),
         *(f"Provides-Extra: {extra}" for extra in extras),

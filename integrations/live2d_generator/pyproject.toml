@@ -7,7 +7,7 @@ name = "agentstrata-live2d-generator"
 version = "0.4.0"
 description = "Independent prompt, image and layered-art to Live2D asset production plugin"
 readme = "README.md"
-license = "AGPL-3.0-only"
+license = "LicenseRef-MITNC-1.0"
 license-files = ["LICENSE", "COPYRIGHT", "NOTICE.md"]
 authors = [{name = "Lingye", email = "616202172@qq.com"}]
 requires-python = ">=3.12,<3.13"

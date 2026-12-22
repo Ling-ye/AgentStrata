@@ -1,7 +1,7 @@
 # AgentStrata Live2D Desktop
 
 The desktop shell is part of AgentStrata, Copyright (c) Lingye, licensed under
-AGPL-3.0-only. Corresponding source accompanies each local delivery.
+MITNC-1.0. Corresponding source accompanies each local delivery.
 
 Electron is distributed under the MIT license; its Chromium/Node.js notices are
 included by electron-builder as LICENSE.electron.txt and LICENSES.chromium.html.

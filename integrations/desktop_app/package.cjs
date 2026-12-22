@@ -41,7 +41,7 @@ async function build(tools, job, recipe) {
   fs.writeFileSync(nsisInclude, '!define /redef APP_FILENAME "' + descriptor.installId + '"\n' +
     (recordInstall ? '!macro customInstall\n' + recordInstall + '\n!macroend\n' : ''));
   const meta = {name:descriptor.installId, productName:descriptor.name, version:'0.1.0',
-    description:descriptor.name, author:'AgentStrata', main:'main.cjs', license:'AGPL-3.0-only'};
+    description:descriptor.name, author:'AgentStrata', main:'main.cjs', license:'LicenseRef-MITNC-1.0'};
   fs.writeFileSync(path.join(host,'package.json'), JSON.stringify(meta));
   const crossBuild = process.platform === 'linux';
   const electron = fromTools('electron/package.json');

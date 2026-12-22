@@ -152,7 +152,7 @@ def test_history_mapping_and_final_reply_do_not_import_upstream():
 
 
 @pytest.mark.parametrize("user_input,text", [
-    ("/source", "AgentStrata AGPL-3.0-only\nSource: https://example.com/source"),
+    ("/source", "AgentStrata MITNC-1.0\nSource: https://example.com/source"),
     ("hello", "回复。\n\n本服务源码：https://example.com/source"),
 ])
 def test_source_response_and_first_notice_remain_complete(user_input, text):

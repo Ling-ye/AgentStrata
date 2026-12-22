@@ -1,13 +1,13 @@
 # Plugin distribution notices
 
-Copyright (C) 2026 Lingye. Original Python code is AGPL-3.0-only; the complete
+Copyright (C) 2026 Lingye. Original Python code is MITNC-1.0; the complete
 license is supplied in LICENSE. These exceptions also apply inside wheel/sdist:
 
 - `agentstrata_vtuber/resources/patches/backend.patch` contains MIT upstream
   context and changes for backend revision 992309c0aa19845960228f880013d4685fde93b5.
   Preserve Open-LLM-VTuber-LICENSE.txt in the separately installed application.
 - `agentstrata_vtuber/resources/patches/frontend.patch`, including additions for
-  that frontend, is under Open-LLM-VTuber License 1.0 and excluded from the AGPL
+  that frontend, is under Open-LLM-VTuber License 1.0 and excluded from the MITNC
   grant. Its original terms are supplied in Open-LLM-VTuber-Web-LICENSE.txt.
   Target frontend revision: d176e7df2366952e3bacbf12cf9a8b18a4315932.
 - Software, models, voices and Live2D SDK are downloaded separately and keep
