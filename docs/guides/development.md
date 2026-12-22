@@ -152,7 +152,7 @@ bash scripts/check_secrets.sh history --keep-report
 Console 与 Live2D 桌面端分别用 `npm ci` 校验各自的锁文件。桌面打包工具升级后，先用 `npm ls cross-spawn tar minimatch` 检查传递依赖，再决定能否移除对应的 `overrides`。
 依赖变动后按[发布说明](../reference/publication.md)更新第三方许可材料。
 
-图片处理保留现有的解码、绘制和缩放接口。在升级到包含[上游修复](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)的 Pillow 版本前，避免对外部图片使用 `ImageMath` 整数除法和取模。
+在升级到修复 GHSA-rr9w-vmjp-9cg9 的 Pillow 版本前，避免对外部图片使用 `ImageMath` 整数除法和取模。
 
 CI 和发布前检查通过 `CHATCOPILOT_HARNESS_UV_BIN` 传入固定版本 `setup-uv` 输出的可执行文件绝对路径。本地遇到离线导出失败时，先核对这个变量或[宿主工具路径](../reference/delivery.md#原生交付的应用-host-依赖声明)。
 Windows host 锁也由这两个命令生成或核对：使用已准备的宿主 uv 0.12.5，对冻结 uv.lock 执行无网络导出，固定包含 core 与 agent；工具缺失或锁过期时检查失败，不自动安装工具、更新锁或同步环境。修改依赖后先显式维护 uv.lock。导出的范围与生产接入状态见[交付依赖声明](../reference/delivery.md#原生交付的应用-host-依赖声明)。
