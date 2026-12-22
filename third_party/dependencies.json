@@ -1,6 +1,6 @@
 {
-  "notices_sha256": "8e7ce41b626f6b5c19e81b1b02dfbffc847eed745e494017e75e1247d9b2d33c",
-  "reviewed_sources_sha256": "ac8afa5ecbe520ea25a6a8dd816c44ebcf11314a67c5ca1156bb2dfa6079ae78",
+  "notices_sha256": "fa5b82605b2d8e5a493adbd76f81308346d18570bd87f5c288db16601842487a",
+  "reviewed_sources_sha256": "fb0608fae49fddcc291b85f05ee133412fad6063a439d57da6d9e1eee7a87a98",
   "dependencies": [
     {
       "ecosystem": "npm",
@@ -6233,21 +6233,21 @@
     {
       "ecosystem": "npm",
       "name": "vite",
-      "version": "7.3.7",
+      "version": "7.3.8",
       "scopes": [
         "console",
         "build",
         "test"
       ],
-      "artifact_url": "https://registry.npmjs.org/vite/-/vite-7.3.7.tgz",
-      "integrity": "sha512-AHEzTORMbi7/7aXp7w7KZ5+DCUdSeLsJz0grY8xHpc9DHdYb0vQu6DqJfm2tOw3gDExNgPgnJTXxM6syYFHaCA==",
-      "source_url": "https://registry.npmjs.org/vite/-/vite-7.3.7.tgz",
-      "source_integrity": "sha512-AHEzTORMbi7/7aXp7w7KZ5+DCUdSeLsJz0grY8xHpc9DHdYb0vQu6DqJfm2tOw3gDExNgPgnJTXxM6syYFHaCA==",
+      "artifact_url": "https://registry.npmjs.org/vite/-/vite-7.3.8.tgz",
+      "integrity": "sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw==",
+      "source_url": "https://registry.npmjs.org/vite/-/vite-7.3.8.tgz",
+      "source_integrity": "sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw==",
       "lockfile": "console/web/package-lock.json",
       "package_path": "node_modules/vite",
       "optional": false,
       "license": "MIT",
-      "upstream_metadata_url": "https://registry.npmjs.org/vite/7.3.7",
+      "upstream_metadata_url": "https://registry.npmjs.org/vite/7.3.8",
       "upstream_repository": {
         "type": "git",
         "url": "git+https://github.com/vitejs/vite.git",
@@ -6787,16 +6787,16 @@
     {
       "ecosystem": "python",
       "name": "certifi",
-      "version": "2026.7.22",
+      "version": "2026.11.20",
       "scopes": [
         "agent",
         "evaluation",
         "runtime"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/0b/a7/71ac2cff56fec219ed242bb11b8efb69fcc4bec75db06fb7bfe35de520e6/certifi-2026.7.22-py3-none-any.whl",
-      "integrity": "sha256:62f22742b58a1a33014a2b6b706588a8d7e2a88ae7bd1a6ebe8c992928483775",
-      "source_url": "https://files.pythonhosted.org/packages/a3/c2/24167ea9858356b47a87a50d39908bfdb72ceeefe0041586e704e5376b3a/certifi-2026.7.22.tar.gz",
-      "source_integrity": "sha256:741e2c3b351ddf169a738da9f2c048608ff7f2c5cc02f1ebc6b118bb090d5d55",
+      "artifact_url": "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl",
+      "integrity": "sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
+      "source_url": "https://files.pythonhosted.org/packages/51/33/4cd27639502f010084bcef7a2036391dd637439901341ce1a530f36f6e51/certifi-2026.11.20.tar.gz",
+      "source_integrity": "sha256:af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e",
       "license": "MPL-2.0",
       "upstream_urls": [
         "Source, https://github.com/certifi/python-certifi"
@@ -6806,7 +6806,7 @@
         "Author-email": "me@kennethreitz.com"
       },
       "license_files": {
-        "certifi-2026.7.22.dist-info/licenses/LICENSE": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7"
+        "certifi-2026.11.20.dist-info/licenses/LICENSE": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7"
       }
     },
     {
@@ -7271,27 +7271,28 @@
     {
       "ecosystem": "python",
       "name": "filelock",
-      "version": "3.32.6",
+      "version": "4.7.0",
       "scopes": [
         "evaluation"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/cc/06/4f138f618dbea66803291274f228f01daf29f306fe8b96bc30dab765df75/filelock-3.32.6-py3-none-any.whl",
-      "integrity": "sha256:3f16ecd0117feae0dfc147e8c62eb5daeccd8bd800378c3ddf416de9b4feb6b1",
-      "source_url": "https://files.pythonhosted.org/packages/38/46/126b1831dca12060d4a8296bf9c4fe5c93c4f22197fa239cb0cc82042bba/filelock-3.32.6.tar.gz",
-      "source_integrity": "sha256:a3f55a18af3652a94d8f47d6055df434f254ca1d02ef2524850c6d249ca2512c",
+      "artifact_url": "https://files.pythonhosted.org/packages/98/67/9a25620cfe8714d1cbc824dfa137726f51c3f96907d03481d59dc4b9a826/filelock-4.7.0-py3-none-any.whl",
+      "integrity": "sha256:4683ff145006a0a568ae9ebcacedab5b7c36974ff1852beb8d24eb543b68769b",
+      "source_url": "https://files.pythonhosted.org/packages/fd/31/6a97257d2f6c287adae314ac5cdaf20fd89d700497daacbb16b9fa415b73/filelock-4.7.0.tar.gz",
+      "source_integrity": "sha256:e8bd243a446fc6d5b72beaf66ea9c8fe861b9c9282cd22866c41e9899182c076",
       "license": "MIT",
       "upstream_urls": [
+        "Changelog, https://py-filelock.readthedocs.io/en/latest/changelog.html",
         "Documentation, https://py-filelock.readthedocs.io",
-        "Homepage, https://github.com/tox-dev/py-filelock",
-        "Source, https://github.com/tox-dev/py-filelock",
-        "Tracker, https://github.com/tox-dev/py-filelock/issues"
+        "Homepage, https://github.com/tox-dev/filelock",
+        "Source, https://github.com/tox-dev/filelock",
+        "Tracker, https://github.com/tox-dev/filelock/issues"
       ],
       "upstream_authors": {
         "Author": "",
         "Author-email": ""
       },
       "license_files": {
-        "filelock-3.32.6.dist-info/licenses/LICENSE": "608c89d5060ae9921adccf3236695bc654a9946e12323ef6c021dfa04e294d48"
+        "filelock-4.7.0.dist-info/licenses/LICENSE": "608c89d5060ae9921adccf3236695bc654a9946e12323ef6c021dfa04e294d48"
       }
     },
     {
@@ -7402,24 +7403,28 @@
     {
       "ecosystem": "python",
       "name": "gitpython",
-      "version": "3.1.60",
+      "version": "3.2.1",
       "scopes": [
         "evaluation",
         "runtime"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/71/63/ba28697918b7c190af9f3f21940d03e8814e25dd4ddd39d6929f3a553995/gitpython-3.1.60-py3-none-any.whl",
-      "integrity": "sha256:39548bffb8fa0f3a548133348868bb4838e79d73283052207dc97781a569b6b4",
-      "source_url": "https://files.pythonhosted.org/packages/84/14/e6b1a48d831755a53c2029351fcef82e70db4a08f338daefe29d8d0cf31c/gitpython-3.1.60.tar.gz",
-      "source_integrity": "sha256:e936431879fa85581b4311fa63492ea52251909e2d655b6529c704c904ddcc24",
+      "artifact_url": "https://files.pythonhosted.org/packages/6b/50/2a923c4dc02522ff9567f07c67ed1deca6d5fa9474f4708168b8088dfa37/gitpython-3.2.1-py3-none-any.whl",
+      "integrity": "sha256:d66b0832aa8755c1a84892937282df0befb16c97e5a64aeebd68be9c5e323f53",
+      "source_url": "https://files.pythonhosted.org/packages/c0/ff/fee293f1ec3e1b64db6eb270e00964f29c086d769201474cedb8d1608930/gitpython-3.2.1.tar.gz",
+      "source_integrity": "sha256:0f1229ec5c057bdabdeeda8bda4f17bda679ab33dbccc00f24e6a480553c8613",
       "license": "BSD-3-Clause",
-      "upstream_urls": [],
+      "upstream_urls": [
+        "Source code, https://github.com/gitpython-developers/GitPython",
+        "Documentation, https://gitpython.readthedocs.io/en/stable/",
+        "Changelog, https://github.com/gitpython-developers/GitPython/blob/main/doc/source/changes.rst"
+      ],
       "upstream_authors": {
-        "Author": "Sebastian Thiel, Michael Trier",
-        "Author-email": "byronimo@gmail.com, mtrier@gmail.com"
+        "Author": "",
+        "Author-email": "Sebastian Thiel <byronimo@gmail.com>, Michael Trier <mtrier@gmail.com>"
       },
       "license_files": {
-        "gitpython-3.1.60.dist-info/licenses/AUTHORS": "22e731fc21f7c3bff8d3ce328cce82e41bca7cb03c7157d81d65b6a559a9c529",
-        "gitpython-3.1.60.dist-info/licenses/LICENSE": "86fc94c321a9afbc11514713511bafded225f25100dcc0f7350e82bc231b8beb"
+        "gitpython-3.2.1.dist-info/licenses/AUTHORS": "22e731fc21f7c3bff8d3ce328cce82e41bca7cb03c7157d81d65b6a559a9c529",
+        "gitpython-3.2.1.dist-info/licenses/LICENSE": "86fc94c321a9afbc11514713511bafded225f25100dcc0f7350e82bc231b8beb"
       }
     },
     {
@@ -8153,14 +8158,14 @@
     {
       "ecosystem": "python",
       "name": "langgraph",
-      "version": "1.2.2",
+      "version": "1.3.5",
       "scopes": [
         "agent"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/42/9b/b08d578bba73e25351152dfd3d6d21e81210a5fff1b6f26e56f33197c8f5/langgraph-1.2.2-py3-none-any.whl",
-      "integrity": "sha256:0a851bf4ba5939c5474a2fd57e6b439b5315283e254e42943bd392c2d71a5e03",
-      "source_url": "https://files.pythonhosted.org/packages/e6/5a/ffc12434ee8aecab830d58b4d204ddea45073eae7639c963310f671a5bf5/langgraph-1.2.2.tar.gz",
-      "source_integrity": "sha256:f54a98458976b3ff0774683867df125fb52d8dbedeb2441d0b0656a51331cee5",
+      "artifact_url": "https://files.pythonhosted.org/packages/8c/f1/961fcdcc009a73273f1799d335d5af962c628749377b0e6ca6deeb1eb5d0/langgraph-1.3.5-py3-none-any.whl",
+      "integrity": "sha256:4648dbd433761e0a38049e470225ad17c9163808beb1c8fabc7019f166a2dd14",
+      "source_url": "https://files.pythonhosted.org/packages/f3/9e/666b7cb15c08ed3772041ac6f101cd9af162061aa90329866290033bac59/langgraph-1.3.5.tar.gz",
+      "source_integrity": "sha256:13bd5c5a47b3a16b0b5b7eb8d760517f16033bd2d8af1a04377b0a0c03651636",
       "license": "MIT",
       "upstream_urls": [
         "Homepage, https://docs.langchain.com/oss/python/langgraph/overview",
@@ -8176,20 +8181,20 @@
         "Author-email": ""
       },
       "license_files": {
-        "langgraph-1.2.2.dist-info/licenses/LICENSE": "d9bb52f2e3540d60ff50d8f0f5b6ba649b7fd346948c4c3d086c8afb120763c7"
+        "langgraph-1.3.5.dist-info/licenses/LICENSE": "d9bb52f2e3540d60ff50d8f0f5b6ba649b7fd346948c4c3d086c8afb120763c7"
       }
     },
     {
       "ecosystem": "python",
       "name": "langgraph-checkpoint",
-      "version": "4.3.0",
+      "version": "4.4.1",
       "scopes": [
         "agent"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/1f/0c/84747e340bf4f29291c84cdd5733fc8d0a822f3d33bb24e664a18afa4a7c/langgraph_checkpoint-4.3.0-py3-none-any.whl",
-      "integrity": "sha256:bedfafe2f997ded60e4fa593e79f56f436a6e45586392dc382aa810d0c751c64",
-      "source_url": "https://files.pythonhosted.org/packages/0f/69/31fdbdc65a85bbd6178afa193c772bb926620f47b4869638bc2bc80afaaa/langgraph_checkpoint-4.3.0.tar.gz",
-      "source_integrity": "sha256:c75965d84cc2c1d549163e910a15bcb577758001b141619d05297c463280b018",
+      "artifact_url": "https://files.pythonhosted.org/packages/38/d1/03e832a675854b18db6b948705448663a5a07cbe3d2434402c2d5c4db597/langgraph_checkpoint-4.4.1-py3-none-any.whl",
+      "integrity": "sha256:d9c837ba72357cb366d83de03fd3418826b45541e4347dcad3b0f6b4e14b8a23",
+      "source_url": "https://files.pythonhosted.org/packages/bf/3f/a4491cf60b7ef241a34f345de5f37f9c3b7057e2fdc6a1e2a7b561fb4efd/langgraph_checkpoint-4.4.1.tar.gz",
+      "source_integrity": "sha256:87a9431529b9d4ff65f5bbbf95bed9174a44ff392175931a263d584eda1af482",
       "license": "MIT",
       "upstream_urls": [
         "Source, https://github.com/langchain-ai/langgraph/tree/main/libs/checkpoint",
@@ -8202,7 +8207,7 @@
         "Author-email": ""
       },
       "license_files": {
-        "langgraph_checkpoint-4.3.0.dist-info/licenses/LICENSE": "d9bb52f2e3540d60ff50d8f0f5b6ba649b7fd346948c4c3d086c8afb120763c7"
+        "langgraph_checkpoint-4.4.1.dist-info/licenses/LICENSE": "d9bb52f2e3540d60ff50d8f0f5b6ba649b7fd346948c4c3d086c8afb120763c7"
       }
     },
     {
@@ -8234,14 +8239,14 @@
     {
       "ecosystem": "python",
       "name": "langgraph-prebuilt",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "scopes": [
         "agent"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/e9/43/3fe1a700b8490ed02679cdbbc8c915eb23a092faf496c9c1118abcd10be3/langgraph_prebuilt-1.1.0-py3-none-any.whl",
-      "integrity": "sha256:51e311747d755b751d5c6b39b0c1446124d3a7643d2515017e6714b323508fc9",
-      "source_url": "https://files.pythonhosted.org/packages/29/66/ed9b93f56bc17ef22d551892f0ac2b225a97fe0fcf23a511b857f70d590b/langgraph_prebuilt-1.1.0.tar.gz",
-      "source_integrity": "sha256:3c579cf6eed2d17f9c157c2d0fcaddcd8688524e7022d3b22b37a3bf4589d528",
+      "artifact_url": "https://files.pythonhosted.org/packages/32/3b/5b2323d4d497e529795543cb840ccf2074ac59cc748b0d230a8d3187bade/langgraph_prebuilt-1.2.0-py3-none-any.whl",
+      "integrity": "sha256:a79f2561fe4731c71b406a68be92d6379e8937a7946e3c4f19b146d58ba6179e",
+      "source_url": "https://files.pythonhosted.org/packages/33/27/92246f07cd718d2ab05f1b0bd618d47a20efd63b854690c04b4b175597c3/langgraph_prebuilt-1.2.0.tar.gz",
+      "source_integrity": "sha256:be81b0cc2784ab3d67be52e3c1d63bcaceaff96d8545f67891b80ed4e90cf601",
       "license": "MIT",
       "upstream_urls": [
         "Source, https://github.com/langchain-ai/langgraph/tree/main/libs/prebuilt",
@@ -8254,20 +8259,20 @@
         "Author-email": ""
       },
       "license_files": {
-        "langgraph_prebuilt-1.1.0.dist-info/licenses/LICENSE": "d9bb52f2e3540d60ff50d8f0f5b6ba649b7fd346948c4c3d086c8afb120763c7"
+        "langgraph_prebuilt-1.2.0.dist-info/licenses/LICENSE": "d9bb52f2e3540d60ff50d8f0f5b6ba649b7fd346948c4c3d086c8afb120763c7"
       }
     },
     {
       "ecosystem": "python",
       "name": "langgraph-sdk",
-      "version": "0.3.15",
+      "version": "0.4.17",
       "scopes": [
         "agent"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/be/a5/0196d9c05749c25bc198e4909d68c998bc3120297e14944921baf2f4c384/langgraph_sdk-0.3.15-py3-none-any.whl",
-      "integrity": "sha256:3838773acf7456d158165385d49f48f1e856f28b56ccd99ea139a8f27004815d",
-      "source_url": "https://files.pythonhosted.org/packages/66/af/cdd4d6f3c05b3c1112ed3f12ef830faf15951b21d22cbc622a4becbbe25c/langgraph_sdk-0.3.15.tar.gz",
-      "source_integrity": "sha256:29e805003d2c6e296823dd71992610976fd0428cefaa8b3304fd91f2247037de",
+      "artifact_url": "https://files.pythonhosted.org/packages/a1/68/bb3ff8ecfc4160a74f4c1da911881f015f9a91dce53d63b224c9c585da8e/langgraph_sdk-0.4.17-py3-none-any.whl",
+      "integrity": "sha256:e73b9e9bc5724fd721a39cfe7e4cb8f2d9660595e2c6eb59bb878d271e725561",
+      "source_url": "https://files.pythonhosted.org/packages/de/c9/a42b8875312dc2a694aea5a774f79d0f06b4d5753b2392dc72e4070233d3/langgraph_sdk-0.4.17.tar.gz",
+      "source_integrity": "sha256:aab5b3e41c06c98f3d5e226506f7acb8605e88386c1c5289e57c51e5d425d4fa",
       "license": "MIT",
       "upstream_urls": [
         "Source, https://github.com/langchain-ai/langgraph/tree/main/libs/sdk-py",
@@ -8280,38 +8285,31 @@
         "Author-email": ""
       },
       "license_files": {
-        "langgraph_sdk-0.3.15.dist-info/licenses/LICENSE": "d9bb52f2e3540d60ff50d8f0f5b6ba649b7fd346948c4c3d086c8afb120763c7"
+        "langgraph_sdk-0.4.17.dist-info/licenses/LICENSE": "d9bb52f2e3540d60ff50d8f0f5b6ba649b7fd346948c4c3d086c8afb120763c7"
       }
     },
     {
       "ecosystem": "python",
       "name": "langsmith",
-      "version": "0.11.1",
+      "version": "0.18.2",
       "scopes": [
         "agent"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/f1/85/0ad6df25588122760b2b40ec182eafc55532c9e66015c83e16675bd34a29/langsmith-0.11.1-py3-none-any.whl",
-      "integrity": "sha256:cfc3437a9cf27440cd0095c24df945edbceb6df10b579bc8b3980b4ad367835f",
-      "source_url": "https://files.pythonhosted.org/packages/cc/57/7b6c11080c9e082ebf1456a2e2372fae8f23a85a5ae2869bdd5ab9a6507d/langsmith-0.11.1.tar.gz",
-      "source_integrity": "sha256:47998977366acb3ba3093881fd465cbf11a5f8c2f4e87e40a17dda203f6dedf4",
+      "artifact_url": "https://files.pythonhosted.org/packages/7f/d5/a07c4e5572c2c126290ca853d74e5b26caace7fe36d5cddd4fb8e7677bc6/langsmith-0.18.2-py3-none-any.whl",
+      "integrity": "sha256:12085357910e4380220bb053cea2fa67269d11fe37fb2bfe2e3eb7c2740b8237",
+      "source_url": "https://files.pythonhosted.org/packages/9e/48/22ee1172eeb9002a9071fe3e3c3caaf21cfa7ebf92abee809eb3baa5529e/langsmith-0.18.2.tar.gz",
+      "source_integrity": "sha256:ecc1bf3518153a445e76380699470c3b8a3c60a7e9908e72d638403b02ed7dfd",
       "license": "MIT",
       "upstream_urls": [
-        "Homepage, https://smith.langchain.com/",
-        "Documentation, https://docs.smith.langchain.com/",
-        "Repository, https://github.com/langchain-ai/langsmith-sdk"
+        "Homepage, https://github.com/langchain-ai/langsmith-python",
+        "Repository, https://github.com/langchain-ai/langsmith-python"
       ],
       "upstream_authors": {
-        "Author": "",
-        "Author-email": "LangChain <support@langchain.dev>"
-      },
-      "reviewed_evidence": {
-        "license_urls": [
-          "https://raw.githubusercontent.com/langchain-ai/langsmith-sdk/930be18058789110d7d9883d7b7d481f10fa1830/LICENSE"
-        ],
-        "reason": "The wheel omits the upstream MIT file; retain the SDK repository license at its immutable v0.11.1 tag commit."
+        "Author": "LangChain",
+        "Author-email": ""
       },
       "license_files": {
-        "https://raw.githubusercontent.com/langchain-ai/langsmith-sdk/930be18058789110d7d9883d7b7d481f10fa1830/LICENSE": "34e0b9842c7a31d34e53bc7eb224e81e07a34996106e029bbc72dea2d449f496"
+        "langsmith-0.18.2.dist-info/licenses/LICENSE": "b309deba813e5bef2c128236a105d0eb74197aaf4ede3861730bdc0e5c5edfbb"
       }
     },
     {
@@ -8420,15 +8418,15 @@
     {
       "ecosystem": "python",
       "name": "mcp",
-      "version": "1.29.1",
+      "version": "1.30.0",
       "scopes": [
         "agent",
         "runtime"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/0b/04/d6b4fb82eefe9e81807aabca1ac98f460ae0883974b83a997aaa20c52545/mcp-1.29.1-py3-none-any.whl",
-      "integrity": "sha256:b6310eeb59153300c4ab8b9aec4c52f4819a2d6a8e429eb43d908bed7c783648",
-      "source_url": "https://files.pythonhosted.org/packages/b5/48/0bb26fdfe7ac16875f534a101ce2405eae192bdef37e7451f2f4507c13ec/mcp-1.29.1.tar.gz",
-      "source_integrity": "sha256:1967ba4c315f7a375146209949f45950d18b0efd2f913d7cf3400bc723ee5f04",
+      "artifact_url": "https://files.pythonhosted.org/packages/f5/f4/e58bc33317c92a0203664daaf00bf6f41166cc0149e5d6870a03f7cd004a/mcp-1.30.0-py3-none-any.whl",
+      "integrity": "sha256:666edb5009503e1047c9d60346a756f94b261f05cc2625f23d41c728ffc484d0",
+      "source_url": "https://files.pythonhosted.org/packages/ba/93/0142dc84a666daf8ad51a34268f34c12fd6fda4f3810c4be2504eecc8212/mcp-1.30.0.tar.gz",
+      "source_integrity": "sha256:445414625fce5c295faa505bb11bacece661ab6f4028d57c935db57820b7a3e4",
       "license": "MIT",
       "upstream_urls": [
         "Homepage, https://modelcontextprotocol.io",
@@ -8441,7 +8439,7 @@
         "Author-email": ""
       },
       "license_files": {
-        "mcp-1.29.1.dist-info/licenses/LICENSE": "5e13dbbc1d120fc2a03cecde7c91424ae2d7de11b63d58ded2f4431e261ee50d"
+        "mcp-1.30.0.dist-info/licenses/LICENSE": "5e13dbbc1d120fc2a03cecde7c91424ae2d7de11b63d58ded2f4431e261ee50d"
       }
     },
     {
@@ -8490,6 +8488,33 @@
       },
       "license_files": {
         "mdurl-0.1.2/LICENSE": "7c605df6e28667a9603118e98274f64a49ce3eed0d26fccce9534a345e0ef955"
+      }
+    },
+    {
+      "ecosystem": "python",
+      "name": "meteorjson",
+      "version": "3.13.0",
+      "scopes": [
+        "agent"
+      ],
+      "artifact_url": "https://files.pythonhosted.org/packages/06/5a/bb9e9d443369e86d54917279df1ca549357449ab6c8202c3fb341bad4cd3/meteorjson-3.13.0-cp313-cp313-manylinux_2_35_armv7l.whl",
+      "integrity": "sha256:862c7d8f6915f2b9ff38ba77d34877c7a3ae2f4f68b28d96d11dbe11a7fa2d7c",
+      "source_url": "https://files.pythonhosted.org/packages/6b/5f/a1672c32245cba237bbd77c2fafbb07ca50fd5330c1268c694259ddbc947/meteorjson-3.13.0.tar.gz",
+      "source_integrity": "sha256:0e88f4df859e88580cda521e9c84a22260f35cddd94fe9be91b2938e6ba35cdd",
+      "license": "MPL-2.0 AND (Apache-2.0 OR MIT)",
+      "upstream_urls": [
+        "changelog, https://github.com/trailofbits/meteorjson/blob/main/CHANGELOG.md",
+        "documentation, https://github.com/trailofbits/meteorjson/blob/main/README.md",
+        "source, https://github.com/trailofbits/meteorjson"
+      ],
+      "upstream_authors": {
+        "Author": "",
+        "Author-email": ""
+      },
+      "license_files": {
+        "meteorjson-3.13.0.dist-info/licenses/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "meteorjson-3.13.0.dist-info/licenses/LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "meteorjson-3.13.0.dist-info/licenses/LICENSE-MPL-2.0": "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172"
       }
     },
     {
@@ -8654,14 +8679,14 @@
     {
       "ecosystem": "python",
       "name": "nltk",
-      "version": "3.10.3",
+      "version": "3.10.4",
       "scopes": [
         "evaluation"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/b6/6d/ebd2af4640b12168fdf0cb74b6118df2f32a2f62ec7e0c06fbfd80706639/nltk-3.10.3-py3-none-any.whl",
-      "integrity": "sha256:ff9598a8e20518ee0d557745890cc4435b9578489e2dcbc69c4f81fa060caf7c",
-      "source_url": "https://files.pythonhosted.org/packages/e0/e6/fe51d2bb1a3b446f59c5c8165999a9fee208bc346af90a7cbf7657bc0d75/nltk-3.10.3.tar.gz",
-      "source_integrity": "sha256:bb9327a461c3811c2fa4900e03840401f2126adfb30c0072827c433bd2444ea4",
+      "artifact_url": "https://files.pythonhosted.org/packages/a2/04/e7816813e409ca874ba2fcc35455db0e4130b79eb277e1f9edd270ca3c69/nltk-3.10.4-py3-none-any.whl",
+      "integrity": "sha256:769ba5413f265b7d3e87cd163cc28efa01e29eeef8bb6080bc907949d9fcfb51",
+      "source_url": "https://files.pythonhosted.org/packages/3a/cb/bbaa9be58e95d21729c6b9194376610230e0755f6de0bf38b6acc0dce079/nltk-3.10.4.tar.gz",
+      "source_integrity": "sha256:44679f4e9220abfd496d2c8cdb22f8425ccbe557604f9aa5cacb1c44003dabc1",
       "license": "Apache License, Version 2.0",
       "upstream_urls": [
         "Documentation, https://www.nltk.org/",
@@ -8673,8 +8698,8 @@
         "Author-email": "nltk.team@gmail.com"
       },
       "license_files": {
-        "nltk-3.10.3.dist-info/licenses/AUTHORS.md": "273b74d5bd1029eba591acc85ef4e366ea96ac410a3e33a229a4de869642f3a2",
-        "nltk-3.10.3.dist-info/licenses/LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        "nltk-3.10.4.dist-info/licenses/AUTHORS.md": "94f8667897c737fb3c078df3c4bb81d78f68d34a5441588fd4e1c19ffc457af3",
+        "nltk-3.10.4.dist-info/licenses/LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
       }
     },
     {
@@ -8761,15 +8786,15 @@
     {
       "ecosystem": "python",
       "name": "opentelemetry-api",
-      "version": "1.44.0",
+      "version": "1.46.2",
       "scopes": [
         "agent",
         "evaluation"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/ca/6f/a04e900f465ff3221ccc395522503e2d10e79fa21f2723c8e177aae1e0d1/opentelemetry_api-1.44.0-py3-none-any.whl",
-      "integrity": "sha256:94b98c893a91b88657eaac1e3ba89618cdb85be6918196705354f34728b2cdef",
-      "source_url": "https://files.pythonhosted.org/packages/ee/8b/aa9e2d8b8dfa7c946f7dec5d1f8f6ba8eca062f43509a06bdb5ce93d26c0/opentelemetry_api-1.44.0.tar.gz",
-      "source_integrity": "sha256:67647e5e9566edcf421166fdf022b3537f818635daa852b289e34604dc6fb33a",
+      "artifact_url": "https://files.pythonhosted.org/packages/df/7a/5fb1f2575720f2eede57a24fa0b30a44b12e38d3ca1ca1268a4df2b6475b/opentelemetry_api-1.46.2-py3-none-any.whl",
+      "integrity": "sha256:fabde235081afc2c5a5203d5df75e15297720295c423a6258ac729b60d6ac15e",
+      "source_url": "https://files.pythonhosted.org/packages/ce/34/4c10355ecd42186c1b6585ec1bb8515e7ea2b62aa271664feb60f723e9e1/opentelemetry_api-1.46.2.tar.gz",
+      "source_integrity": "sha256:8d740299afccbd592fce4e3b37cb48f5f4719ed1ace5415b6e5db9654725ad16",
       "license": "Apache-2.0",
       "upstream_urls": [
         "Homepage, https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api",
@@ -8780,21 +8805,21 @@
         "Author-email": "OpenTelemetry Authors <cncf-opentelemetry-contributors@lists.cncf.io>"
       },
       "license_files": {
-        "opentelemetry_api-1.44.0.dist-info/licenses/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        "opentelemetry_api-1.46.2.dist-info/licenses/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
       }
     },
     {
       "ecosystem": "python",
       "name": "opentelemetry-sdk",
-      "version": "1.44.0",
+      "version": "1.46.2",
       "scopes": [
         "agent",
         "evaluation"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/e7/23/ff077e61886ee020a17ce9c8b6fa11c601c8d8345b09ea24f605445df62a/opentelemetry_sdk-1.44.0-py3-none-any.whl",
-      "integrity": "sha256:df081c4c6bcfdb1211e3e86140376792643128a25f8d72d1d27675936e7e96ad",
-      "source_url": "https://files.pythonhosted.org/packages/5d/77/a6592cbc7c8d9bcc9d6757a9df45e04a7c585e3e6e7a13456da522b21109/opentelemetry_sdk-1.44.0.tar.gz",
-      "source_integrity": "sha256:cebe7f65dc12f26ead75c6064de12fd2a9052e5060c0272d402cfa203aae123b",
+      "artifact_url": "https://files.pythonhosted.org/packages/d6/c7/68a49e841ce753490b6ce27f3d7ff4d7826cbf720bc41207d5e6c6f097c9/opentelemetry_sdk-1.46.2-py3-none-any.whl",
+      "integrity": "sha256:97eb8db96090b74ef5532ffff5fa3af44ab2ff1bdf5406dca74940b499860af6",
+      "source_url": "https://files.pythonhosted.org/packages/9a/cc/44fc87fca6fb42087e4897e5cffa5064277b838b55e66a7cf1c6c9ccef0b/opentelemetry_sdk-1.46.2.tar.gz",
+      "source_integrity": "sha256:b7d4f1089b9ffcd76a786c3531a9b781bfa546204828fb154d6b5900bf62c8da",
       "license": "Apache-2.0",
       "upstream_urls": [
         "Homepage, https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-sdk",
@@ -8805,21 +8830,21 @@
         "Author-email": "OpenTelemetry Authors <cncf-opentelemetry-contributors@lists.cncf.io>"
       },
       "license_files": {
-        "opentelemetry_sdk-1.44.0.dist-info/licenses/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        "opentelemetry_sdk-1.46.2.dist-info/licenses/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
       }
     },
     {
       "ecosystem": "python",
       "name": "opentelemetry-semantic-conventions",
-      "version": "0.65b0",
+      "version": "0.67b2",
       "scopes": [
         "agent",
         "evaluation"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/8f/73/0cbdebcb4cf545fdd328da14f5137e37d0770c3f26185e478b0d15d94f50/opentelemetry_semantic_conventions-0.65b0.tar.gz",
-      "integrity": "sha256:f9b2b81e9d5b64f11bc952075e7e9c7fb0aab075c7fd1c46d597f1b919852d60",
-      "source_url": "https://files.pythonhosted.org/packages/8f/73/0cbdebcb4cf545fdd328da14f5137e37d0770c3f26185e478b0d15d94f50/opentelemetry_semantic_conventions-0.65b0.tar.gz",
-      "source_integrity": "sha256:f9b2b81e9d5b64f11bc952075e7e9c7fb0aab075c7fd1c46d597f1b919852d60",
+      "artifact_url": "https://files.pythonhosted.org/packages/c7/23/48b8eaade2d11e6e72631fa1c6fec657fb9599a31336e6e6b7585d08a7b7/opentelemetry_semantic_conventions-0.67b2.tar.gz",
+      "integrity": "sha256:cdde2abfd9599c97a4bcf297a1554806e5b006f86e5213897ec6c14505bc4f90",
+      "source_url": "https://files.pythonhosted.org/packages/c7/23/48b8eaade2d11e6e72631fa1c6fec657fb9599a31336e6e6b7585d08a7b7/opentelemetry_semantic_conventions-0.67b2.tar.gz",
+      "source_integrity": "sha256:cdde2abfd9599c97a4bcf297a1554806e5b006f86e5213897ec6c14505bc4f90",
       "license": "Apache-2.0",
       "upstream_urls": [
         "Homepage, https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-semantic-conventions",
@@ -8830,34 +8855,7 @@
         "Author-email": "OpenTelemetry Authors <cncf-opentelemetry-contributors@lists.cncf.io>"
       },
       "license_files": {
-        "opentelemetry_semantic_conventions-0.65b0/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-      }
-    },
-    {
-      "ecosystem": "python",
-      "name": "orjson",
-      "version": "3.12.0",
-      "scopes": [
-        "agent"
-      ],
-      "artifact_url": "https://files.pythonhosted.org/packages/94/ee/c9a4ff3f2dbedbbe9e635d0fa72c8866adede09b6335ef9644f53752f0d8/orjson-3.12.0-cp313-cp313-manylinux2014_armv7l.manylinux_2_17_armv7l.whl",
-      "integrity": "sha256:5a0fdbc216388f653d3752ff310e710f59253bd4ed6a2bfb3f4f06b84714bbd8",
-      "source_url": "https://files.pythonhosted.org/packages/0f/f3/742fb1f62b825f2c010697eaf4e828004bc2a81e7e806666989c132c7c42/orjson-3.12.0.tar.gz",
-      "source_integrity": "sha256:d14203fb1aae2ad9b3d52f8a0e82aeb10197ef1c9bc61da7f358bd70b00123d5",
-      "license": "MPL-2.0 AND (Apache-2.0 OR MIT)",
-      "upstream_urls": [
-        "changelog, https://github.com/ijl/orjson/blob/master/CHANGELOG.md",
-        "documentation, https://github.com/ijl/orjson",
-        "source, https://github.com/ijl/orjson"
-      ],
-      "upstream_authors": {
-        "Author": "",
-        "Author-email": ""
-      },
-      "license_files": {
-        "orjson-3.12.0.dist-info/licenses/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-        "orjson-3.12.0.dist-info/licenses/LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
-        "orjson-3.12.0.dist-info/licenses/LICENSE-MPL-2.0": "66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172"
+        "opentelemetry_semantic_conventions-0.67b2/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
       }
     },
     {
@@ -9779,17 +9777,17 @@
     {
       "ecosystem": "python",
       "name": "python-discovery",
-      "version": "1.6.0",
+      "version": "1.9.15",
       "scopes": [
         "evaluation"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/43/5e/21abf578182fb15006a57faf3711a1e659e29d600d19b6e557eae908c81d/python_discovery-1.6.0-py3-none-any.whl",
-      "integrity": "sha256:d4e244cf17b8b29819ed78003d55fbacf86eda23425b075454fff9271b79377a",
-      "source_url": "https://files.pythonhosted.org/packages/91/96/0f93e27c9f60a650838f2118159aa115fd5732c0716247917b7ba7ede665/python_discovery-1.6.0.tar.gz",
-      "source_integrity": "sha256:6393b4eae1be8b2182670635e7baff89ac21cb9f8e86fd1ff40c7b1144febb4c",
-      "license": "Permission is hereby granted, free of charge, to any person obtaining a\n        copy of this software and associated documentation files (the\n        \"Software\"), to deal in the Software without restriction, including\n        without limitation the rights to use, copy, modify, merge, publish,\n        distribute, sublicense, and/or sell copies of the Software, and to\n        permit persons to whom the Software is furnished to do so, subject to\n        the following conditions:\n        \n        The above copyright notice and this permission notice shall be included\n        in all copies or substantial portions of the Software.\n        \n        THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS\n        OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\n        MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\n        IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\n        CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\n        TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\n        SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
+      "artifact_url": "https://files.pythonhosted.org/packages/8c/3e/143a040cc5e561e405a4843c36bfd69a6918eb5467bb901b1a0d7c39788f/python_discovery-1.9.15-py3-none-any.whl",
+      "integrity": "sha256:00d778df9a6305af0e7dbbe86a5c383f9e6e7480e847b4d7fa0b7675f4c4a63f",
+      "source_url": "https://files.pythonhosted.org/packages/bb/5b/1d6f44ff97f88e99aa3aded23f86bf39b31344f5264624075d9e460a780c/python_discovery-1.9.15.tar.gz",
+      "source_integrity": "sha256:8d15f34d9132be6d6c9aa3293f46a793341172c5f12aeefd591daa3adcc61d12",
+      "license": "MIT",
       "upstream_urls": [
-        "Changelog, https://github.com/tox-dev/python-discovery/releases",
+        "Changelog, https://github.com/tox-dev/python-discovery/blob/main/docs/changelog.rst",
         "Documentation, https://python-discovery.readthedocs.io",
         "Homepage, https://github.com/tox-dev/python-discovery",
         "Source, https://github.com/tox-dev/python-discovery",
@@ -9800,7 +9798,7 @@
         "Author-email": ""
       },
       "license_files": {
-        "python_discovery-1.6.0.dist-info/licenses/LICENSE": "90e25e1faf2a4aaea8d95ee8e7f5738b052a1acc0c9c58068101f931a86bd588"
+        "python_discovery-1.9.15.dist-info/licenses/LICENSE": "90e25e1faf2a4aaea8d95ee8e7f5738b052a1acc0c9c58068101f931a86bd588"
       }
     },
     {
@@ -10384,14 +10382,14 @@
     {
       "ecosystem": "python",
       "name": "soupsieve",
-      "version": "2.9.2",
+      "version": "4.1.6",
       "scopes": [
         "evaluation"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/eb/dc/ad025c1ee131eba60c69f4dd5779b18fcf1e6b21a343e2162a84d5d133c7/soupsieve-2.9.2-py3-none-any.whl",
-      "integrity": "sha256:8089a26fd974ca7a1f30276d3d8492ab266ab15af581642dfe8aa162e0c1c823",
-      "source_url": "https://files.pythonhosted.org/packages/69/99/a6ca3beb3ccacb41fb3321d8a60e5566f9e6467601ef8eba6a17e1b89778/soupsieve-2.9.2.tar.gz",
-      "source_integrity": "sha256:4a55d8cf158a9c2e587fa4922f1bbb91d68ac829e2d6f25403a85747c71daf74",
+      "artifact_url": "https://files.pythonhosted.org/packages/68/61/738a07f9d9db838bb0b81d3c99f3e0c812cbff141863174fcd6d5dea5517/soupsieve-4.1.6-py3-none-any.whl",
+      "integrity": "sha256:85558f511c7d71e6695637939f3ff5997d54100abeca44df0d02903fe9368808",
+      "source_url": "https://files.pythonhosted.org/packages/57/81/cca525e61310a48ce0e1e52e91e6decd9dbdf3c2c349ff650a97fb401378/soupsieve-4.1.6.tar.gz",
+      "source_integrity": "sha256:7bf8e1f92ffd3fffa5ed6e6bea5522ffebb7ea54e1d50e53552f3f5973bd6290",
       "license": "MIT",
       "upstream_urls": [
         "Homepage, https://github.com/facelessuser/soupsieve"
@@ -10401,7 +10399,7 @@
         "Author-email": "Isaac Muse <Isaac.Muse@gmail.com>"
       },
       "license_files": {
-        "soupsieve-2.9.2.dist-info/licenses/LICENSE.md": "76a0acdb98c3a63681e20b6f096699ef8cad5fb35d56eef8387e0fa71d797a9a"
+        "soupsieve-4.1.6.dist-info/licenses/LICENSE.md": "76a0acdb98c3a63681e20b6f096699ef8cad5fb35d56eef8387e0fa71d797a9a"
       }
     },
     {
@@ -11009,19 +11007,23 @@
     {
       "ecosystem": "python",
       "name": "virtualenv",
-      "version": "21.7.9",
+      "version": "21.19.0",
       "scopes": [
         "evaluation"
       ],
-      "artifact_url": "https://files.pythonhosted.org/packages/85/fc/888c80b8da917bfc48a41887eca244f995d190bd3c01175727089fcaf27e/virtualenv-21.7.9-py3-none-any.whl",
-      "integrity": "sha256:ba3b0bb41063c848d84d76a9fe3fb7711aaa0f2fe78708e8f3cd9714770e4eac",
-      "source_url": "https://files.pythonhosted.org/packages/52/5c/ba82fdd0da13ade01453fc08277a70abc79128101319549f55f2e13f8f83/virtualenv-21.7.9.tar.gz",
-      "source_integrity": "sha256:a7e42d81d779dec8afd7dc4be71640fb959ea861bccfa5980cb4ad9f92e30675",
+      "artifact_url": "https://files.pythonhosted.org/packages/03/a2/03d05e41314b1367e214637e4a0fd1d9da95f419fe79207302cb6f5635ea/virtualenv-21.19.0-py3-none-any.whl",
+      "integrity": "sha256:184ab6a8b4653ad148ab9bedab2c8b5c79c83736b3a7ece1d5c629780cccbb5b",
+      "source_url": "https://files.pythonhosted.org/packages/d8/fe/7ffc0db3b7c8b7e0dcfbfd5e4299022eaf6d49dcb826fd7fb3e614bce2ba/virtualenv-21.19.0.tar.gz",
+      "source_integrity": "sha256:123b198e16bd4700b02c01513d1c3c4e97fb0efb19cdb76c434bb1a3585e9d05",
       "license": "MIT",
       "upstream_urls": [
+        "thanks.dev, https://thanks.dev/u/gh/gaborbernat",
+        "Changelog, https://virtualenv.pypa.io/en/latest/changelog.html",
         "Documentation, https://virtualenv.pypa.io",
+        "Funding, https://github.com/sponsors/gaborbernat",
         "Homepage, https://github.com/pypa/virtualenv",
         "Source, https://github.com/pypa/virtualenv",
+        "Tidelift, https://tidelift.com/funding/github/pypi/virtualenv",
         "Tracker, https://github.com/pypa/virtualenv/issues"
       ],
       "upstream_authors": {
@@ -11029,7 +11031,8 @@
         "Author-email": ""
       },
       "license_files": {
-        "virtualenv-21.7.9.dist-info/licenses/LICENSE": "5c15919378c5b2aaab7b19cea70d8cdc75f76879e32454e4c0399f8b71d171e9"
+        "virtualenv-21.19.0.dist-info/licenses/LICENSE": "38ef740a641ff08df082680e98ab30d09badccee9e5fb686bce21212f3a663f0",
+        "virtualenv-21.19.0.dist-info/licenses/THIRD-PARTY-NOTICES.md": "f46a73bfede09b35fe795c6937d37b27bc9729ffd7a86856c6526440424742f5"
       }
     },
     {
