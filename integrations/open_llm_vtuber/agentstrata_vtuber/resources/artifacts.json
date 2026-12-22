@@ -8,9 +8,9 @@
     "sha256": "6105f3eccde24dc8a75cf37d0124a41ef0f5b5656c7e9a7333fe3bf11c227975"
   },
   "ffmpeg": {
-    "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-19-13-06/ffmpeg-N-127697-g3ebed8c087-linux64-gpl.tar.xz",
-    "sha256": "4fc3dd9b1acfbc42ca3b074285fa0abf729ea7f67d00c36dd88c0faed06500ac",
-    "binary_sha256": "1138b8d7cf873e36bb7868d8686ca44110d0aefb0265981fd088279bdd424cbf"
+    "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-N-129410-g7deb6639f9-linux64-gpl.tar.xz",
+    "sha256": "d6f0959892078e58b7e1c7f90c00a8385c69bbcbfbce7a26f53892523ab972d7",
+    "binary_sha256": "d656e9cbb07d06355d695894d0827aa210d2f175c6469c1403ac5b80890e8c9e"
   },
   "node": {
     "url": "https://nodejs.org/dist/v24.20.0/node-v24.20.0-linux-x64.tar.xz",
