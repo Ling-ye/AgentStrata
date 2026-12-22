@@ -147,6 +147,7 @@ bash scripts/check_secrets.sh history --keep-report
 ## 依赖与验证环境
 
 依赖只在 pyproject.toml 的既有分组修改，再运行 `scripts/sync_requirements.py` 和 `--check` 验证派生清单。构建工具必须有声明，不能依赖本机偶然安装的包。
+CI 和发布前检查通过 `CHATCOPILOT_HARNESS_UV_BIN` 传入固定版本 `setup-uv` 输出的可执行文件绝对路径。本地遇到离线导出失败时，先核对这个变量或[宿主工具路径](../reference/delivery.md#原生交付的应用-host-依赖声明)。
 Windows host 锁也由这两个命令生成或核对：使用已准备的宿主 uv 0.12.5，对冻结 uv.lock 执行无网络导出，固定包含 core 与 agent；工具缺失或锁过期时检查失败，不自动安装工具、更新锁或同步环境。修改依赖后先显式维护 uv.lock。导出的范围与生产接入状态见[交付依赖声明](../reference/delivery.md#原生交付的应用-host-依赖声明)。
 构建宿主可通过绝对路径 `AGENTSTRATA_NATIVE_HOST_WHEELHOUSE` 提供完整固定 wheel 缓存；原生资源准备使用 `--host-wheelhouse`。构建器只审计和复制原字节，不下载或修复缺项；未提供完整缓存时只生成 selected 输入，不能称为离线依赖就绪。完整缓存还生成 source 绑定的安装映射和 v3 环境输入，配套清单缺失或篡改会被载荷读取拒绝。显式 v3 可供私有隔离暂存使用，生产 bootstrap 尚未调用它；范围、入口转换及前缀/ABI 缺口见[固定 host 输入](../reference/delivery.md#固定-windows-host-wheel-输入与离线缓存)与[安装映射](../reference/delivery.md#windows-wheel-安装映射与隔离入口)。
 

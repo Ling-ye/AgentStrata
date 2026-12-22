@@ -1,3 +1,7 @@
 # Reviewed synthetic non-loopback peer in a rejection test, corrected in 5d7548b.
 # Historical finding only: commit:file:rule:line. Never add real credentials here.
 12bdc59911b106509f2c81d9004ff4d4700c06de:tests/unit/test_vtuber_integration.py:agentstrata-private-ipv4:229
+# RPC field name and numeric text limit, no credential. Refactored in 9806e2c.
+ed1a46199c32c73308cebbdacfb8cc30cc488e65:src/chatcopilot/gateway/rpc_validation.py:generic-api-key:1399
+# Synthetic supplier URL rejection fixture, split in 9806e2c.
+c4d354cdd4a99a60714c8c15cc2e98bc86d0e8ca:tests/unit/test_python_plan.py:agentstrata-sensitive-uri-query:164

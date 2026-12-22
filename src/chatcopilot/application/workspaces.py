@@ -327,7 +327,7 @@ def _prepare_workspace_layout(workspace: Workspace) -> None:
 
 def _mkdir_one(path: Path) -> bool:
     try:
-        path.mkdir(mode=_PRIVATE_MODE)
+        fs.mkdir(path, _PRIVATE_MODE)
         return True
     except FileExistsError:
         return False

@@ -4,6 +4,8 @@ import asyncio
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
+import subprocess
+import sys
 from typing import Any
 
 import pytest
@@ -56,6 +58,21 @@ from chatcopilot.protocols.gateway_client import (
 
 TOKEN = "c" * 32
 SCOPES = ("gateway.read", "chat.write", "chat.abort")
+
+
+def test_gateway_client_import_does_not_require_host_dependencies():
+    source = Path(__file__).resolve().parents[2] / "src"
+    probe = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from chatcopilot.protocols.gateway_client import GatewayWebSocketClient
+from chatcopilot.gateway import GatewayProtocolError
+from chatcopilot.gateway.protocol import GatewayProtocolError as ProtocolError
+assert GatewayProtocolError is ProtocolError
+assert "chatcopilot.application" not in sys.modules
+assert "chatcopilot.agent" not in sys.modules
+"""
+    subprocess.run([sys.executable, "-I", "-S", "-c", probe, str(source)], check=True)
 
 
 class AllowEvents:

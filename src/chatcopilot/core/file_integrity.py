@@ -32,12 +32,21 @@ def require_regular_file(
 
 
 def _content_identity(info: os.stat_result) -> tuple[int, ...]:
-    # Windows path stat still reports creation time as ctime, whereas fstat
-    # reports metadata-change time in current CPython. Birth time has the same
-    # meaning in both APIs; descriptor ctime is also compared across the read.
+    # Windows ctime semantics vary between Python versions and stat APIs.
     timestamp = getattr(info, "st_birthtime_ns") if os.name == "nt" else info.st_ctime_ns
     return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink,
             info.st_size, info.st_mtime_ns, timestamp)
+
+
+def _source_digest(descriptor: int, max_bytes: int) -> tuple[int, str]:
+    digest = hashlib.sha256()
+    total = 0
+    while chunk := os.read(descriptor, min(64 * 1024, max_bytes + 1 - total)):
+        total += len(chunk)
+        if total > max_bytes:
+            raise ValueError("source is too large")
+        digest.update(chunk)
+    return total, digest.hexdigest()
 
 
 def trusted_source_sha256(path: Path, *, root: Path, max_bytes: int) -> str:
@@ -74,16 +83,12 @@ def trusted_source_sha256(path: Path, *, root: Path, max_bytes: int) -> str:
         opened = os.fstat(descriptor)
         if _content_identity(opened) != _content_identity(before):
             raise ValueError("source changed before reading")
-        digest = hashlib.sha256()
-        total = 0
-        while True:
-            chunk = os.read(descriptor, min(64 * 1024, max_bytes + 1 - total))
-            if not chunk:
-                break
-            total += len(chunk)
-            if total > max_bytes:
-                raise ValueError("source is too large")
-            digest.update(chunk)
+        total, digest = _source_digest(descriptor, max_bytes)
+        if os.name == "nt":
+            # A same-size rewrite can restore mtime without changing Windows ctime.
+            os.lseek(descriptor, 0, os.SEEK_SET)
+            if _source_digest(descriptor, max_bytes) != (total, digest):
+                raise ValueError("source changed while reading")
         finished = os.fstat(descriptor)
         after = path.stat(follow_symlinks=False)
         if (total != opened.st_size or _content_identity(finished) != _content_identity(opened)
@@ -96,6 +101,6 @@ def trusted_source_sha256(path: Path, *, root: Path, max_bytes: int) -> str:
                     or (latest.st_dev, latest.st_ino, latest.st_mtime_ns, latest.st_ctime_ns)
                     != (original.st_dev, original.st_ino, original.st_mtime_ns, original.st_ctime_ns)):
                 raise ValueError("source parent changed while reading")
-        return digest.hexdigest()
+        return digest
     finally:
         os.close(descriptor)
