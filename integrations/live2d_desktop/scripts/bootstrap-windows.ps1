@@ -189,7 +189,8 @@ if (Select-String -LiteralPath $Components -SimpleMatch 'id: live2d-generator' -
   $StudioPython = Prepare-Environment $Lock.vtuber_python (Join-Path $Studio 'runtime\venv') `
     (Join-Path $StudioSource 'windows-generator.lock') 'character-studio' (Join-Path $StudioSource 'build.lock')
   $VoicePin = Get-Content -LiteralPath (Join-Path $StudioSource 'gpt-sovits.lock.json') -Encoding utf8 -Raw | ConvertFrom-Json
-  $VoicePython = Prepare-Environment $VoicePin.python (Join-Path $Studio 'runtime\voice-venv') `
+  # Keep the previous interpreter intact. Prepare-Environment reuses an existing venv.
+  $VoicePython = Prepare-Environment $VoicePin.python (Join-Path $Studio "runtime\voice-venv-$($VoicePin.python)") `
     (Join-Path $StudioSource 'windows-voice.lock') 'character-voice' (Join-Path $StudioSource 'build.lock')
 }
 }
