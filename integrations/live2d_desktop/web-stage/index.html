@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>网页舞台 · AgentStrata</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10151e;color:#ebf2fa;font:14px/1.5 "Microsoft YaHei UI",system-ui,sans-serif;
+ height:100dvh;display:flex;flex-direction:column}
+header,.brand,nav,button{display:flex;align-items:center}
+header{gap:16px;padding:10px 18px;flex-wrap:wrap;background:#121923;border-bottom:1px solid #263449}
+.brand{font-weight:650;font-size:16px;gap:10px;white-space:nowrap}
+svg{width:26px;height:26px;color:#83dfc6;fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:2}
+#current{font-size:13px;color:#adbed2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:31vw}
+nav{gap:7px;margin-left:auto;flex-wrap:wrap}
+button{justify-content:center;border:1px solid #39475b;border-radius:9px;padding:7px 13px;background:#1f2a39;color:inherit;font:inherit;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#304155;border-color:#6d849d}
+button:focus-visible{outline:3px solid #82d7ff;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+#import{background:#98ebd6;color:#102c2b;border-color:#98ebd6;font-weight:650}
+#client{width:100%;border:0;flex:1;min-height:0}
+#signal{width:50px;height:5px;background:#3f5162;border-radius:6px;overflow:hidden}
+#level{width:100%;height:100%;background:#8df1d8;transform:scaleX(0);transform-origin:left}
+#note{margin:0;background:#47392a;color:#ffe1b9;padding:8px 20px}
+@media(max-width:815px){header{padding:8px 12px;gap:8px}nav{margin-left:0;width:100%}button{flex:1;white-space:nowrap;padding:6px 7px;font-size:13px}#current{max-width:49vw}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 11v6M8.5 7v14M14 3v22M19.5 8v12M25 11v6"/></svg>网页舞台</div>
+<div id="signal" aria-hidden="true"><div id="level"></div></div>
+<span id="current" role="status">正在连接桌宠…</span>
+<nav aria-label="舞台工具">
+<button id="base">原模型</button>
+<button id="calibrate">校准</button>
+<button id="preview">试听配音</button>
+<button id="import">载入本地网页</button>
+<input type="file" id="file" hidden accept=".html,.htm">
+</nav>
+</header>
+<p id="note" hidden role="alert"></p>
+<iframe id="client" title="AgentStrata 桌宠" src="/" allow="autoplay"></iframe>
+<script src="host.js"></script>
+</body></html>

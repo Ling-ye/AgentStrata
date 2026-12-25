@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src http://127.0.0.1:12495/web-stage/; style-src 'unsafe-inline'; connect-src 'none'">
+<title>网页口型校准</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 44%,#153344 0%,#0b1929 45%,#0b111d 93%);color:#eff9ff;display:grid;place-items:center;font-family:system-ui,"Microsoft YaHei UI",sans-serif}
+canvas{width:100%;height:100%;position:absolute;inset:0}
+section{position:absolute;text-align:center;top:calc(40% + min(18vw,14vh));pointer-events:none}
+h2{font-size:clamp(18px,2.5vw,25px);letter-spacing:.08em;font-weight:550;margin:0 0 8px}
+p{margin:0;color:#a4beca;font-size:14px;line-height:1.8}
+output{display:inline-block;margin-top:12px;color:#8beacf;font:13px/1.4 Consolas,monospace;letter-spacing:.08em}
+@media(max-height:660px){section{top:51%}h2{font-size:18px;margin:0 0 3px}output{margin-top:5px}}
+@media(max-height:530px){section{top:47%}p{display:none}h2{font-size:16px}}
+@media(max-height:365px){section{top:15%}h2{display:none}}
+</style>
+</head>
+<body><canvas id="surface"></canvas>
+<section><h2>口型校准</h2><p>点「试听配音」查看声音驱动效果</p><output id="readout">初始化渲染器…</output></section>
+<script src="mesh.js"></script><script src="calibration.js"></script>
+</body></html>

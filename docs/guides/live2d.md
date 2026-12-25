@@ -256,6 +256,56 @@ python scripts/check_vtuber_compat.py
 角色制作目录保存训练和解码日志。模型产物、语音样本与实际桌面呈现分别验收。
 完整角色备份见[角色库指南](character-presets.md)。
 
+### 只切换本机配音
+
+使用 Windows 版 Open-LLM-VTuber 的浏览器页面时，可以在插件的
+`data/characters/` 下新增独立的 YAML。为 `character_config` 设置唯一的
+`conf_uid` 和可辨认的 `conf_name`、`character_name`，再填写完整的 `tts_config`。
+不填写 `live2d_model_name` 时沿用当前模型。语音服务需要单独启动，先用一句新文本验证能返回可播放的 WAV。
+
+浏览器的角色选择只作用于当前连接。原生桌宠隐藏了这个选择器，完整角色请通过
+[角色库](character-presets.md)应用。手动维护旧版安装时，启动配置在 `config/upstream.yaml`，
+网页菜单的默认配置来自 `data/conf.yaml`。两份文件可能不同，切回菜单默认项前先核对音源。
+修改启动配置前退出桌宠并备份原文件。私有配置、录音和权重保存在本机。
+
+### 灰泽满网页客户端
+
+使用独立的 Windows Companion 安装和已准备好的本机素材。在插件的 Python 3.12 环境运行
+[可选入口](../../integrations/open_llm_vtuber/agentstrata_vtuber/hazel/__main__.py)。
+使用与本次源码匹配的安装及依赖，旧安装缺少 Pillow 时应先按锁文件准备独立环境。
+先退出其他桌宠。启动器复用 `app run --watch-stdin`，打开独立浏览器窗口，关闭后释放本次启动的服务。
+
+1. 保留已获准使用的本机网页和语音资源。资产目录为安装根目录下的
+   `.agentstrata-data/voice-tools/hazel`。对应本机客户端版本 `a51628f409ea50eda8d156f5b17d27766be07fa6`
+   的单文件页面放在 `stock/`。网页摘要不匹配时拒绝启动。
+2. 独立 GPU 环境沿用本机 v5Dev 推理依赖。资产目录应包含 `reference/` 中的五类参考音与
+   `emotion_refs.json`、`v5/weights/` 中的两份权重，以及 `v5/reference-code/` 和 `v5/upstream/`。
+   推理脚本、底模、依赖和录音使用可信的本机安装，不进入源码包。具体检查见[声音适配](../../integrations/open_llm_vtuber/agentstrata_vtuber/hazel/voice.py)。
+3. 使用本机已配置的路径变量启动。下面的 `$PluginPython`、`$InstallRoot`、`$VoicePython` 分别代表
+   插件 Python、应用安装目录和语音 Python 的绝对路径。
+
+```powershell
+& $PluginPython -m agentstrata_vtuber.hazel --root $InstallRoot --voice-python $VoicePython
+```
+
+默认保留应用的聊天模型。若要让本机 Codex CLI 提供单次推理，显式追加
+`--codex-home $AuthorizedCodexHome`，指定获准使用的登录目录。只在该模式下临时选择
+`gpt-6.2-sol` 和 `medium`，涉及该账号的模型用量。LangGraph 继续持有对话和工具权限。
+正常退出恢复原聊天绑定。异常中断后，下次以相同选项启动会先检查恢复记录；如发现同一配置被其他程序编辑，保留现场，先核对模型设置。
+
+网页只连接本机，启动链接一次有效。原网页的连接徽章使用上游兼容名称，实际请求由
+AgentStrata 的认证 Gateway 客户端发送。首条回复保留原文，只在合成前移除与当前安装完全匹配的自动声明。
+对话或配音失败时分别检查聊天模型和语音进程。结果未知时使用 `/resume` 查询，不要重发原输入。
+第三方软件的非商业使用条件见本机 `stock/LICENSE`。软件许可不授予角色和录音的再分发权。
+
+### 可选网页舞台校准
+
+[校准页源文件](../../integrations/live2d_desktop/web-stage/index.html)用于普通桌宠网页的口型诊断，
+独立于上面的客户端。将同目录四个文件和本机受信任的上游 `mesh.js` 放在 VTuber 的
+`data/frontend/web-stage/`。默认端口下打开 `http://127.0.0.1:12495/web-stage/`。
+单文件 HTML 仅供当前会话加载，请选择可信内容。隔离的图层只接收 `agentstrata:pose` 事件及
+`mouth`、`x`、`y` 数值，不接收音频、聊天文字或凭据。此入口和第三方文件不随安装器自动部署。
+
 ### 用 IndexTTS 做本机对话配音
 
 IndexTTS 1.5 从一段本机口播参考生成中文或英语对话。使用独立的 Windows Python 3.10 环境和

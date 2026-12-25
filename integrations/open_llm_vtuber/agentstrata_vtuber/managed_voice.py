@@ -1,10 +1,39 @@
 """Use the companion's private managed voice worker with the upstream TTS interface."""
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 import os
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
+
+import requests
+
+
+@dataclass(frozen=True)
+class VoiceEndpoint:
+    url: str
+    auth: str = field(repr=False)
+
+    def __post_init__(self):
+        address = urlsplit(self.url)
+        if (address.scheme != "http" or address.hostname != "127.0.0.1" or not address.port
+                or address.path != "/tts" or address.username is not None or address.query or address.fragment
+                or not re.fullmatch(r"Bearer [a-zA-Z0-9_-]{32,128}", self.auth)):
+            raise ValueError("Invalid companion voice endpoint")
+
+    def generate(self, text: str, identifier: str, language: str = "zh") -> bytes:
+        if not re.fullmatch(r"[a-f0-9]{64}", identifier):
+            raise ValueError("Playback needs a recorded character voice")
+        with requests.Session() as client:
+            client.trust_env = False
+            response = client.get(self.url, params={"text": text, "text_lang": language,
+                "ref_audio_path": identifier}, headers={"Authorization": self.auth},
+                allow_redirects=False, timeout=120)
+        response.raise_for_status()
+        if response.status_code != 200 or not response.content.startswith(b"RIFF"):
+            raise ValueError("Voice worker did not return a WAV")
+        return response.content
 
 
 def install() -> None:
@@ -14,17 +43,12 @@ def install() -> None:
         auth = os.environ.get(f"AGENTSTRATA_{provider}_AUTH")
         if not url or not auth:
             continue
-        address = urlsplit(url)
-        if (address.scheme != "http" or address.hostname != "127.0.0.1" or not address.port
-                or address.path != "/tts" or address.username or address.query
-                or not re.fullmatch(r"Bearer [a-zA-Z0-9_-]{32,128}", auth)):
-            raise ValueError("Invalid companion voice endpoint")
-        if url in endpoints and endpoints[url] != auth:
+        endpoint = VoiceEndpoint(url, auth)
+        if url in endpoints and endpoints[url] != endpoint:
             raise ValueError("Conflicting credentials for companion voice endpoint")
-        endpoints[url] = auth
+        endpoints[url] = endpoint
     if not endpoints:
         return
-    import requests
     from open_llm_vtuber.tts.tts_factory import TTSFactory
     from open_llm_vtuber.tts.tts_interface import TTSInterface
 
@@ -37,16 +61,9 @@ def install() -> None:
             self.url, self.identifier, self.language = url, identifier, language
 
         def generate_audio(self, text, file_name_no_ext=None):
-            with requests.Session() as client:
-                client.trust_env = False
-                response = client.get(self.url, params={"text": text, "text_lang": self.language,
-                    "ref_audio_path": self.identifier}, headers={"Authorization": endpoints[self.url]},
-                    allow_redirects=False, timeout=120)
-            response.raise_for_status()
-            if not response.content.startswith(b"RIFF"):
-                raise ValueError("Voice worker did not return a WAV")
+            audio = endpoints[self.url].generate(text, self.identifier, self.language)
             path = self.generate_cache_file_name(file_name_no_ext, "wav")
-            Path(path).write_bytes(response.content)
+            Path(path).write_bytes(audio)
             return path
 
     def factory(engine_type, **options):

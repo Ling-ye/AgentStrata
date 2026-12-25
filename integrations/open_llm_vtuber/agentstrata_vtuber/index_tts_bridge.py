@@ -3,17 +3,17 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import hmac
 from io import BytesIO
 import os
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
-from threading import Lock
 from typing import Callable
 import wave
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI
+
+from .voice_service import create_voice_app
 
 
 # IndexTeam/IndexTTS-1.5 at 25851a6036dfd3095bb70fb3c8f49217104672c3.
@@ -27,31 +27,7 @@ MODEL_DIGESTS = {
 
 
 def create_app(synthesize: Callable[[str], bytes], *, voice_id: str, auth: str, port: int) -> FastAPI:
-    if not re.fullmatch(r"Bearer [a-zA-Z0-9_-]{32,128}", auth):
-        raise ValueError("Set AGENTSTRATA_INDEX_TTS_AUTH to a private Bearer credential")
-    credential = auth.encode("ascii")
-    lock = Lock()
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-
-    @app.get("/health")
-    def health():
-        return {"ok": True, "engine": "indextts-1.5"}
-
-    @app.get("/tts")
-    def tts(request: Request, text: str, ref_audio_path: str, text_lang: str = "auto"):
-        if (request.headers.get("host") != f"127.0.0.1:{port}"
-                or not hmac.compare_digest(request.headers.get("authorization", "").encode("utf-8"), credential)):
-            raise HTTPException(status_code=403)
-        if ref_audio_path != voice_id:
-            raise HTTPException(status_code=404, detail="Voice is not available")
-        if not text.strip() or len(text) > 12000 or text_lang not in {"auto", "zh", "en"}:
-            raise HTTPException(status_code=400, detail="Expected Chinese or English dialogue text")
-        # IndexTTS keeps the reference embedding and its inference buffers on the model.
-        with lock:
-            audio = synthesize(text)
-        return Response(audio, media_type="audio/wav")
-
-    return app
+    return create_voice_app(synthesize, voice_id=voice_id, auth=auth, port=port, engine="indextts-1.5")
 
 
 def main() -> None:
