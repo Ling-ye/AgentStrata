@@ -30,6 +30,6 @@
 `validation: file-integrity` 只表示文件完整性，`sdk_validation: not-run` 不声称 SDK 已验证。
 生成过程不读取或更换 AgentStrata 模型配置，HTTP/Space 服务由安装者独立配置。
 
-自有代码为 AGPL-3.0-only。第三方程序在安装环境单独取得；上游、SDK、模型及参考形象
+自有代码为 MITNC-1.0。第三方程序在安装环境单独取得；上游、SDK、模型及参考形象
 保留各自条款，见 [NOTICE](NOTICE.md)。不在本包中分发第三方代码、权重、官方参考图或
 生成模型。固定版本与摘要位于 `resources/requirements.lock`，构建依赖位于 `build.lock`。

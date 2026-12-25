@@ -9,8 +9,8 @@ created: 2026-10-20
 
 ## Summary
 
-项目自有代码与文档采用 AGPL-3.0-only，版权署名为 Copyright (C) 2026 Lingye。
-第三方源码、数据、文档改编及独立选配集成保留原许可；不追溯撤回历史 MIT 授权。
+项目自有代码与文档采用 MITNC-1.0，版权署名为 Copyright (C) 2026 Lingye。
+第三方源码、数据、文档改编及独立选配集成保留原许可；历史版本的 MIT 和 AGPL 授权继续有效。
 本规格不授权提交、部署或发布，也不增加商业使用限制或版权转让协议。
 为消除缺少许可原文的依赖，Console 使用 Vite/Rollup 构建与自有 decimal.js 算术适配，
 移除 number-precision、Rsbuild/Rspack 构建链和 cc-connect 内置安装/旧 Feishu 启动入口。
@@ -18,9 +18,12 @@ stackback 仅保留为明确披露原文缺口的开发依赖。
 
 ## Design
 
-根 LICENSE 保留官方完整协议，COPYRIGHT 说明适用范围与例外。依赖声明按锁定版本核对
+许可名称为 MITNC-1.0，包元数据使用 SPDX 自定义标识 LicenseRef-MITNC-1.0。第 2 条排除 Anthropic 等主体。
+Console 通过公开接口调用独立的 elkjs 包，该依赖采用 EPL-2.0，保留源代码入口和上游许可。
+
+根 LICENSE 保留完整协议，COPYRIGHT 说明适用范围与例外。依赖声明按锁定版本核对
 发行包内许可，并保留原署名、源码地址、修改说明与分发义务。Open-LLM-VTuber 前端及
-前端补丁按上游单独许可；自有独立 Python 适配器使用 AGPL。
+前端补丁按上游单独许可；自有独立 Python 适配器使用 MITNC-1.0。
 
 复用项目级信息入口，Console、CLI、HTTP 与 MCP 展示同一许可和源码信息。
 CHATCOPILOT_SOURCE_URL 指向实际部署版本的免费可获取源码；未配置时仅展示项目仓库，
@@ -42,7 +45,7 @@ Console 开发服务器和生产产物通过相同路径提供版权、许可和
 
 ## Acceptance
 
-- 自有包元数据、版权声明与界面使用 AGPL-3.0-only；第三方许可不被覆盖。
+- 自有包元数据、版权声明与界面使用 MITNC-1.0；第三方许可不被覆盖。
 - 依赖清单覆盖锁定版本，并能追溯许可文本、原署名与对应源码。
 - 构建产物包含应附带的法律文件，前端保留其分发组件的完整第三方声明。
 - 获准的普通用户无需 Owner 权限即可使用 /source；未准入消息不产生新副作用。

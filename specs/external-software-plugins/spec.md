@@ -69,7 +69,7 @@ Console 继续使用现有观测、配置、trace 和 SSE 接口，读取声明�
 根目录共用 AGENTSTRATA_PLUGINS_ROOT；刷新列表即可发现。未生成观测库时只报告不可用，
 读侧不建库、不取得 writer 身份。呈现、语音和播放事件不在此次登记契约中。
 
-自有 Python 使用 AGPL-3.0-only，补丁与上游软件保留各自许可。独立发行物携带完整法律
+自有 Python 使用 MITNC-1.0，补丁与上游软件保留各自许可。独立发行物携带完整法律
 材料及源码来源；复用签名 tag、独立构建/安装验证、checksum/attestation 和草稿 Release
 流程，不发布 PyPI。源码链接配置与实际内容可获取性分别验证。
 

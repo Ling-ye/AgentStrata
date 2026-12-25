@@ -1395,8 +1395,9 @@ def _parse_application_write(params):
     values = dict(_object(params["values"], "settings values"))
     fields = {"profile"} if section == "model" else {"identity", "response_style"}
     _exact_keys(values, required=fields, optional=set(), label="application settings values")
-    for key, value in values.items():
-        _required_text(value, key, max_chars=128 if section == "model" else 16000)
+    limit = 128 if section == "model" else 16000
+    for field, value in values.items():
+        _required_text(value, field, max_chars=limit)
     return ApplicationWriteParams(section, _required_text(params["revision"], "revision", max_chars=64), values)
 
 

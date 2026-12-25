@@ -39,7 +39,8 @@ describe("development legal assets", () => {
     const response = await fetch(`${origin}/LICENSE?download=1`, { method: "HEAD" });
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("text/plain; charset=utf-8");
-    expect(Number(response.headers.get("content-length"))).toBeGreaterThan(30_000);
+    const license = readFileSync(new URL("../../../LICENSE", import.meta.url));
+    expect(response.headers.get("content-length")).toBe(String(license.byteLength));
     expect(await response.text()).toBe("");
   });
 

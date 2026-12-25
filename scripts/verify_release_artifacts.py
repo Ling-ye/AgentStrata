@@ -509,8 +509,8 @@ def _validate_dependency_metadata(metadata: Message, *, label: str) -> None:
 
 
 def _validate_core_metadata(metadata: Message, *, label: str) -> None:
-    if metadata.get("License-Expression") != "AGPL-3.0-only":
-        raise VerificationError(f"{label} must declare License-Expression: AGPL-3.0-only")
+    if metadata.get("License-Expression") != "LicenseRef-MITNC-1.0":
+        raise VerificationError(f"{label} must declare License-Expression: LicenseRef-MITNC-1.0")
     if set(metadata.get_all("License-File", [])) != LEGAL_SOURCE_FILES:
         raise VerificationError(f"{label} legal file list differs from the reviewed source")
     _validate_requires_python_metadata(metadata, label=label)

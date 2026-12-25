@@ -1,5 +1,5 @@
 // Copyright (C) 2026 Lingye
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 import Decimal from "decimal.js";
 
 // Arco Slider/Rate consume these four operations. Two IEEE-754 operands need at

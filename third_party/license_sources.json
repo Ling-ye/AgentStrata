@@ -1,6 +1,6 @@
 {
   "npm:elkjs:0.12.0": {
-    "selected_license": "GPL-3.0 (secondary license; AGPL section 13 combination)",
+    "selected_license": "EPL-2.0",
     "preferred_source_url": "https://github.com/kieler/elkjs/archive/refs/tags/0.12.0.tar.gz",
     "copyright_notice_files": [
       "package/lib/elk.bundled.js"
@@ -8,13 +8,7 @@
     "license_urls": [
       "https://raw.githubusercontent.com/spdx/license-list-data/31ba1a50e5397e00a304dbadc76531740e89ee48/text/GPL-3.0-only.txt"
     ],
-    "reason": "Supply the complete standard GPLv3 text from a fixed SPDX revision for the selected secondary-license route, in addition to the package's original EPL and secondary-license notice."
-  },
-  "python:langsmith:0.11.1": {
-    "license_urls": [
-      "https://raw.githubusercontent.com/langchain-ai/langsmith-sdk/930be18058789110d7d9883d7b7d481f10fa1830/LICENSE"
-    ],
-    "reason": "The wheel omits the upstream MIT file; retain the SDK repository license at its immutable v0.11.1 tag commit."
+    "reason": "Use the unmodified elkjs API and worker under EPL-2.0. Keep the upstream secondary-license notice and the supplemental GPL text for reference."
   },
   "python:sqlite-vec:0.1.9": {
     "preferred_source_url": "https://github.com/asg017/sqlite-vec/archive/e9f598abfa0c06b328d8fe5da9c3760cce74be10.tar.gz",

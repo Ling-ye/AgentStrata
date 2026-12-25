@@ -16,9 +16,16 @@ from chatcopilot.core.private_sqlite import PrivateDatabase, private_directory, 
 from chatcopilot.core.file_integrity import trusted_source_sha256
 
 
-def test_private_store_and_interprocess_lock(tmp_path):
-    fs.tighten(tmp_path)
-    root = private_directory(tmp_path / "private")
+@pytest.fixture
+def private_root(tmp_path):
+    # The CI runner's pytest directory can belong to the Administrators group.
+    root = private_directory(tmp_path / "owned")
+    fs.tighten(root)
+    return root
+
+
+def test_private_store_and_interprocess_lock(private_root):
+    root = private_directory(private_root / "private")
     path = root / "lease"
     program = """from pathlib import Path
 import sys
@@ -67,35 +74,32 @@ def test_source_hash_detects_rewrite_even_if_mtime_is_restored(tmp_path, monkeyp
         trusted_source_sha256(source, root=tmp_path, max_bytes=1024)
 
 
-def test_private_storage_rejects_hard_links(tmp_path):
-    fs.tighten(tmp_path)
-    descriptor = fs.open(tmp_path / "original", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+def test_private_storage_rejects_hard_links(private_root):
+    descriptor = fs.open(private_root / "original", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     os.close(descriptor)
-    os.link(tmp_path / "original", tmp_path / "alias")
+    os.link(private_root / "original", private_root / "alias")
     with pytest.raises((ValueError, PermissionError)):
-        private_file(tmp_path / "alias")
+        private_file(private_root / "alias")
 
 
-def test_resource_publication_keeps_the_pinned_file_identity(tmp_path):
+def test_resource_publication_keeps_the_pinned_file_identity(private_root):
     from chatcopilot.core.file_publication import publish_new_file
-    fs.tighten(tmp_path)
-    descriptor = fs.open(tmp_path, os.O_RDONLY | fs.O_DIRECTORY | fs.O_NOFOLLOW)
+    descriptor = fs.open(private_root, os.O_RDONLY | fs.O_DIRECTORY | fs.O_NOFOLLOW)
     try:
         identity = publish_new_file(descriptor, name="capture.png", data=b"fixture image resource")
     finally:
         os.close(descriptor)
-    metadata = fs.lstat(tmp_path / "capture.png")
+    metadata = fs.lstat(private_root / "capture.png")
     assert identity == (metadata.st_dev, metadata.st_ino)
-    assert (tmp_path / "capture.png").read_bytes() == b"fixture image resource"
+    assert (private_root / "capture.png").read_bytes() == b"fixture image resource"
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Native Windows ACL and junction semantics")
-def test_windows_acl_and_junction_are_checked(tmp_path):
+def test_windows_acl_and_junction_are_checked(private_root):
     import win32con
     import win32security
-    fs.tighten(tmp_path)
-    target = private_directory(tmp_path / "target")
-    junction = tmp_path / "junction"
+    target = private_directory(private_root / "target")
+    junction = private_root / "junction"
     subprocess.run(["cmd.exe", "/d", "/c", "mklink", "/J", str(junction), str(target)],
                    check=True, capture_output=True)
     try:

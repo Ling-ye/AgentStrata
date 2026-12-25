@@ -75,13 +75,13 @@ Gitleaks 的私有主机规则只匹配有合法左边界的主机，敏感查�
 
 ## 许可与对应源码
 
-自有代码和文档采用 AGPL-3.0-only，作者与例外以根 [COPYRIGHT](../../COPYRIGHT) 和
-[第三方声明](../../THIRD_PARTY_NOTICES.md) 为准。历史已授予的 MIT 权利继续有效。
+自有代码和文档采用 MITNC-1.0，作者与例外以根 [COPYRIGHT](../../COPYRIGHT) 和
+[第三方声明](../../THIRD_PARTY_NOTICES.md) 为准。历史版本已授予的 MIT 与 AGPL 权利继续有效。
 独立选配的 Open-LLM-VTuber 前端与前端补丁使用上游单独许可，商业使用须核对其额外授权。
 
 部署者将 `CHATCOPILOT_SOURCE_URL` 设置为实际运行版本的免费可获取源码归档或明确的
-版本源码入口。官方版本使用对应 tag/commit 的完整仓库归档；下游改动必须提供自己的
-修改版及所需构建、安装脚本、无秘密必要配置与依赖源码。秘密和用户数据不进入归档。
+版本源码入口。官方版本使用对应 tag/commit 的完整仓库归档，包含构建和安装脚本。
+这是本项目的发布要求。第三方源码按各自许可提供，秘密和用户数据不进入归档。
 Python sdist 仅提供 Python 包源码，不包含完整 Console 项目。
 
 机器人沿用 `bots/<id>/local.env` 与现有 provision 流程注入此变量。Console、独立 HTTP/MCP

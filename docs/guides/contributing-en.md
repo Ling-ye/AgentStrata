@@ -79,4 +79,4 @@ Maintainers aim to respond within three working days and begin substantive revie
 
 Share integrations in [Show and tell](https://github.com/Ling-ye/AgentStrata/discussions/categories/show-and-tell), including version, steps, evidence and known limits. You can continue with related fixes, reproduction, documentation or review; write access is not needed to help review.
 
-The project uses [AGPL-3.0-only](../../LICENSE); contributors retain their copyright and no CLA is required. Follow the existing [contribution terms](../../CONTRIBUTING.md#许可署名与私有信息) for third-party material. Report security issues through [SECURITY.md](../../SECURITY.md), and follow the [Code of Conduct](../../CODE_OF_CONDUCT.md).
+The project uses [MITNC-1.0](../../LICENSE); contributors retain their copyright and no CLA is required. Follow the existing [contribution terms](../../CONTRIBUTING.md#许可署名与私有信息) for third-party material. Report security issues through [SECURITY.md](../../SECURITY.md), and follow the [Code of Conduct](../../CODE_OF_CONDUCT.md).

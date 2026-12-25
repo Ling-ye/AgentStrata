@@ -1,18 +1,80 @@
 """Character tool, voice source and immutable voice version regression tests."""
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 import wave
 
 import pytest
+from packaging.version import Version
 
-from integrations.live2d_generator.agentstrata_live2d import voice_jobs, voice_sources, voice_worker
+from integrations.live2d_generator.agentstrata_live2d import voice_install, voice_jobs, voice_sources, voice_worker
 from integrations.live2d_generator.agentstrata_live2d.config import Config
 from integrations.live2d_generator.agentstrata_live2d.preset_files import digest
 from integrations.live2d_generator.agentstrata_live2d.runtime import JobRuntime
 from integrations.live2d_generator.agentstrata_live2d.types import GenerationError
 from integrations.live2d_generator.agentstrata_live2d.voice_assets import FILES, publish_voice, resolve_voice
 from tests.unit.test_character_presets import library, saved_model
+
+
+def test_voice_environment_uses_matching_windows_wheels_and_fixed_filelock():
+    resources = Path(voice_install.__file__).parent / "resources"
+    pin = json.loads((resources / "gpt-sovits.lock.json").read_text(encoding="utf-8"))
+    requirements = (resources / "windows-voice.lock").read_text(encoding="utf-8")
+    python = Version(pin["python"])
+    assert python >= Version("3.11")
+    tag = f"cp{python.major}{python.minor}"
+    filelock, = (line.split()[0] for line in requirements.splitlines() if line.startswith("filelock=="))
+    assert Version(filelock.removeprefix("filelock==")) >= Version("4.3.0")
+    for package in ("torch", "torchvision", "torchaudio", "fasttext-predict"):
+        wheel, = (line for line in requirements.splitlines() if line.startswith(package + " @ "))
+        assert f"{tag}-{tag}-win_amd64.whl" in wheel
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_voice_interpreter_upgrade_reuses_only_matching_assets(tmp_path, newline):
+    runtime = tmp_path / "runtime"
+    upstream = runtime / "upstream"
+    upstream.mkdir(parents=True)
+    model = upstream / "model.bin"
+    model.write_bytes(b"model fixture")
+    pin = {"python": "3.10.21", "revision": "fixture",
+           "model": [{"path": model.name, "sha256": digest(model)}]}
+    previous = (json.dumps(pin, indent=2) + "\n").replace("\n", newline)
+    marker = upstream / ".agentstrata-voice-pin"
+    marker.write_text(hashlib.sha256(previous.encode()).hexdigest(), encoding="utf-8")
+    manifest = tmp_path / "pin.json"
+    pin["python"] = "3.11.16"
+    manifest.write_text(json.dumps(pin), encoding="utf-8")
+    assert voice_install.prepare_assets(runtime, tmp_path, manifest) == upstream
+    model.write_bytes(b"altered model")
+    with pytest.raises(GenerationError, match="资源损坏"):
+        voice_install.prepare_assets(runtime, tmp_path, manifest)
+    manifest.write_text(json.dumps({**pin, "revision": "different"}), encoding="utf-8")
+    with pytest.raises(GenerationError, match="其他版本"):
+        voice_install.prepare_assets(runtime, tmp_path, manifest)
+
+
+def test_voice_install_does_not_reuse_legacy_interpreter(tmp_path, monkeypatch):
+    legacy = tmp_path / "runtime/voice-venv/Scripts/python.exe"
+    legacy.parent.mkdir(parents=True)
+    legacy.touch()
+    monkeypatch.setattr(voice_install, "private_directory", lambda path: path)
+    with pytest.raises(GenerationError, match="3.11.16"):
+        voice_install.configure_voice(tmp_path, tmp_path, 8080)
+    current = tmp_path / "runtime/voice-venv-3.11.16/Scripts/python.exe"
+    vtuber = tmp_path / ".agentstrata-data/plugins/open-llm-vtuber"
+    for path in (current, vtuber / "runtime/tools/ffmpeg/bin/ffmpeg.exe",
+                 vtuber / "data/models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/model.int8.onnx"):
+        path.parent.mkdir(parents=True)
+        path.touch()
+    config = {}
+    monkeypatch.setattr(voice_install, "prepare_assets", lambda *_: tmp_path / "upstream")
+    monkeypatch.setattr(voice_install, "write_json", lambda _, data: config.update(data))
+    voice_install.configure_voice(tmp_path, tmp_path, 8080)
+    assert Path(config["python"]) == current
+    assert legacy.exists()
 
 
 def _fixture_voice(path: Path) -> Path:

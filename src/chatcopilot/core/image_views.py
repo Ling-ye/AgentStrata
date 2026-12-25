@@ -8,16 +8,26 @@ from typing import Iterator
 
 from PIL import Image, ImageOps
 
-from chatcopilot.core.image_content import ImageContentError, ValidatedImage, validate_image_bytes
+from chatcopilot.core.image_content import (
+    ImageContentError, SUPPORTED_IMAGE_MEDIA_TYPES, ValidatedImage, validate_image_bytes,
+)
 
 PREVIEW_EDGE = 1280
 PREVIEW_BYTES = 512 * 1024
 
 
+def open_validated_image(source: ValidatedImage) -> Image.Image:
+    """Use only the decoder selected by the validated file header."""
+    if source.media_type not in SUPPORTED_IMAGE_MEDIA_TYPES:
+        raise ImageContentError("不支持的图片格式")
+    decoder = source.media_type.removeprefix("image/").upper()
+    return Image.open(BytesIO(source.data), formats=(decoder,))
+
+
 @contextmanager
 def oriented_pixels(source: ValidatedImage) -> Iterator[Image.Image]:
     """Decode frame zero and apply EXIF once. Coordinates refer to this oriented frame."""
-    with Image.open(BytesIO(source.data)) as original:
+    with open_validated_image(source) as original:
         # Pillow warns before its higher hard cutoff. Enforce its normal pixel budget
         # before allocating an RGB(A) working copy for locally supplied attachments.
         if Image.MAX_IMAGE_PIXELS and original.width * original.height > Image.MAX_IMAGE_PIXELS:
@@ -65,7 +75,7 @@ def model_preview(source: ValidatedImage) -> ValidatedImage:
 
 
 def _model_preview(source: ValidatedImage) -> ValidatedImage:
-    with Image.open(BytesIO(source.data)) as header:
+    with open_validated_image(source) as header:
         unchanged = (source.media_type in {"image/png", "image/jpeg"}
                      and max(header.size) <= PREVIEW_EDGE and source.size_bytes <= PREVIEW_BYTES
                      and header.getexif().get(274, 1) == 1 and not getattr(header, "is_animated", False))

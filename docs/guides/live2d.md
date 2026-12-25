@@ -230,6 +230,8 @@ python scripts/check_vtuber_compat.py
 
 该脚本与 CI 共用，安装发行包、应用固定补丁、构建页面并检查实际 HTTP/WebSocket/MCP；
 语音及 Agent 使用测试替身，不下载识别模型、不调用真实模型，也不需要部署凭据。
+Linux 版 FFmpeg 使用[上游保留两年的月末构建](https://github.com/BtbN/FFmpeg-Builds#release-retention-policy)。
+更新时在[插件工具清单](../../integrations/open_llm_vtuber/agentstrata_vtuber/resources/artifacts.json)中同步固定下载地址、压缩包和解压后 `bin/ffmpeg` 的 SHA-256。
 项目完整检查仍为[开发指南](development.md#选择检查范围)中的 `full`。
 桥接与 runtime 的受控联调入口是 `tests/integration/test_application_bridge_baseline.py`，
 使用生产装配验证 LangGraph/Codex 的路由、对话、取消和客户端隔离，不调用真实模型。
@@ -241,6 +243,10 @@ python scripts/check_vtuber_compat.py
 
 用包含[已准入运行载荷](../reference/delivery.md#独立运行接受与更新日志)的 Windows 安装器准备独立副本。
 角色工作台与桌宠共用任务和持久角色库。
+GPT-SoVITS 使用独立的 Python 3.11.16 环境。更新旧副本时，用新安装器重新准备应用，
+让语音配置指向 `runtime/voice-venv-3.11.16`。旧环境保留，已校验且资源清单未变的模型可复用。
+单独配置的 IndexTTS 不随这次更新切换 Python。
+
 在该副本的角色生成器 `config/generator.json` 中配置现有绘图和拆层端点，凭据写入同目录
 的私有 `runtime.env`。若要让桌宠搜索公开素材，在应用控制目录
 `.agentstrata-versions/character-providers.env` 配置既有搜索连接的凭据，如

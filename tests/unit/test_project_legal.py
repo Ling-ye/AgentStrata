@@ -12,7 +12,7 @@ def test_missing_deployment_source_is_explicit(monkeypatch, capsys):
     info = legal_info()
     assert info["source_configured"] is False
     assert info["source_url"] == info["repository_url"]
-    assert info["license"] == "AGPL-3.0-only"
+    assert info["license"] == "MITNC-1.0"
     assert "Copyright (C) 2026 Lingye" in format_legal_info()
     assert "尚未设置本部署对应源码" in format_legal_info()
     assert main(["source"]) == 0

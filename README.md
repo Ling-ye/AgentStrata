@@ -6,7 +6,7 @@
 
 **自有四层架构 · 可优化的 LangGraph Agent · 外部能力接入 · Harness 与 Eval**
 
-[![AGPL-3.0-only](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](https://github.com/Ling-ye/AgentStrata/blob/main/LICENSE)
+[![MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-blue.svg)](https://github.com/Ling-ye/AgentStrata/blob/main/LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12%E2%80%933.13-blue.svg)](https://github.com/Ling-ye/AgentStrata/blob/main/pyproject.toml)
 [![Linux / WSL2](https://img.shields.io/badge/Runtime-Linux%20%2F%20WSL2-informational.svg)](https://github.com/Ling-ye/AgentStrata/blob/main/docs/guides/deployment.md)
 
@@ -261,6 +261,6 @@ AgentStrata 优先复用成熟基础设施，自行实现四层运行系统、�
 
 Copyright (C) 2026 Lingye · 联系：616202172@qq.com。
 
-项目自有代码和文档采用 [AGPL-3.0-only](https://github.com/Ling-ye/AgentStrata/blob/main/LICENSE)，完整适用范围见 [COPYRIGHT](https://github.com/Ling-ye/AgentStrata/blob/main/COPYRIGHT)。第三方项目、模型、SDK 和改编材料保留各自许可，见[第三方声明](https://github.com/Ling-ye/AgentStrata/blob/main/THIRD_PARTY_NOTICES.md)。Open-LLM-VTuber 前端补丁适用其上游条款。历史版本已授予的 MIT 权利不受许可迁移影响。
+项目自有代码和文档采用 [MITNC-1.0](https://github.com/Ling-ye/AgentStrata/blob/main/LICENSE)。第 2 条排除对 Anthropic 等主体的授权。完整适用范围见 [COPYRIGHT](https://github.com/Ling-ye/AgentStrata/blob/main/COPYRIGHT)。第三方项目、模型、SDK 和改编材料保留各自许可，见[第三方声明](https://github.com/Ling-ye/AgentStrata/blob/main/THIRD_PARTY_NOTICES.md)。Open-LLM-VTuber 前端补丁适用其上游条款。历史版本已授予的 MIT 权利不受许可迁移影响。
 
 [项目源码](https://github.com/Ling-ye/AgentStrata)可公开获取。部署修改版时，将 `CHATCOPILOT_SOURCE_URL` 指向实际运行版本的完整源码获取地址；Console 的许可与源码入口、`agentstrata source` 和机器人 `/source` 使用同一来源。具体要求见[公开与发布契约](https://github.com/Ling-ye/AgentStrata/blob/main/docs/reference/publication.md#许可与对应源码)。

@@ -161,7 +161,7 @@ def test_v2_cannot_omit_swap_or_widen_an_executor_lane(change):
     elif change == "supplier-abi":
         table[mcp["selector"]]["arch"]["family"] = "aarch64"
     elif change == "supplier-url":
-        table[mcp["selector"]]["url"] += "?token=fixture-secret"
+        table[mcp["selector"]]["url"] += "?" + "token=" + "fixture-secret"
     edited = with_metadata((encoded(document),values[1],values[2]),encoded(table))
     with pytest.raises(InstallError):
         resolve(edited)

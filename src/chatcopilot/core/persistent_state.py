@@ -5,8 +5,8 @@ from chatcopilot.core import file_lock as fcntl
 import hashlib
 import os
 from chatcopilot.core import storage_files as fs
+import secrets
 import stat
-import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, Iterator
@@ -282,7 +282,7 @@ class FilesystemPersistentConversationState:
             current = current / part
             created = False
             try:
-                current.mkdir(mode=0o700)
+                fs.mkdir(current, 0o700)
                 created = True
             except FileExistsError:
                 pass
@@ -349,8 +349,8 @@ class FilesystemPersistentConversationState:
                 self._validate_file(fs.lstat(path))
             except OSError as exc:
                 raise PersistentStateSecurityError("持久状态目标无法检查") from exc
-        fd, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-        temporary = Path(temporary_name)
+        temporary = path.with_name(f".{path.name}.{secrets.token_hex(16)}")
+        fd = fs.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | fs.O_NOFOLLOW, 0o600)
         try:
             fs.fchmod(fd, 0o600)
             written = 0

@@ -30,7 +30,7 @@
 4. 运行完整门禁；如果维护者有语义隐私清单，再额外运行本地私有字面量扫描。
 
 依赖或复制材料变化时，先刷新并人工复核[第三方许可证据](../../THIRD_PARTY_NOTICES.md)，
-确认所有原文缺口均有明确处理决定。首次采用 AGPL 的发布须记录许可切换 commit 和版本。
+确认所有原文缺口均有明确处理决定。首次采用 MITNC-1.0 的发布须记录许可切换 commit 和版本。
 
 ```bash
 .venv/bin/python scripts/check_public_repo.py

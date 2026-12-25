@@ -97,8 +97,8 @@ def source_notice() -> dict:
                           and not url.username and not url.password and not url.query)
     except ValueError:
         configured = False
-    return {"license": "AGPL-3.0-only", "repository": "https://github.com/Ling-ye/AgentStrata",
+    return {"license": "MITNC-1.0", "repository": "https://github.com/Ling-ye/AgentStrata",
             "source_url": source if configured else "", "source_configured": configured,
-            "notice": "自有插件采用 AGPL-3.0-only；第三方程序、模型和形象保留各自条款。"
+            "notice": "自有插件采用 MITNC-1.0；第三方程序、模型和形象保留各自条款。"
                       + ("对应源码地址已配置，可用性与完整性须独立核对。" if configured else
                          "运行版本的对应源码地址尚未配置，不能据此通过对外部署验收。")}

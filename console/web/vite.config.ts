@@ -52,6 +52,6 @@ export default defineConfig({
   server: { port: 5173, proxy: { "/api": { target: "http://127.0.0.1:8910", changeOrigin: false } } },
   build: {
     outDir: "dist",
-    rollupOptions: { output: { banner: "/*! AgentStrata · AGPL-3.0-only · Copyright (C) 2026 Lingye. Third-party notices: third-party-notices.txt */" } },
+    rollupOptions: { output: { banner: "/*! AgentStrata · MITNC-1.0 · Copyright (C) 2026 Lingye. Third-party notices: third-party-notices.txt */" } },
   },
 });

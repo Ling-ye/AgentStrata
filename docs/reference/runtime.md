@@ -112,6 +112,7 @@ VTuber 客户端，模型和动作白名单保存在客户端持久数据目录�
 ## 外部桥接基线
 
 Live2D 和 QQ/NapCat 使用现有接口连接 Agent，不增加统一 Bridge 驱动或第二套会话管理。
+独立客户端导入 `GatewayWebSocketClient` 时只加载协议与校验逻辑。Gateway 包按需加载服务端组件，客户端无需为连接 Gateway 安装宿主的图像处理依赖。
 应用文件引用 Agent profile，`agents.runtime` 选择 LangGraph/Codex；连接、模型和认证由宿主既有契约校验。
 宿主显式收到的实例环境同时用于 Gateway 与模型装配，不能退回读取另一个进程模型配置。
 

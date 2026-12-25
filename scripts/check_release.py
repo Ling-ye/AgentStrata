@@ -162,7 +162,7 @@ def validate_release(root: Path, tag: str, *, today: date | None = None) -> str:
     source_url = f"https://github.com/Ling-ye/AgentStrata/archive/refs/tags/{tag}.tar.gz"
     return notes + (
         f"\n\nSource code for this release: {source_url}\n"
-        "License: AGPL-3.0-only; Copyright (C) 2026 Lingye.\n"
+        "License: MITNC-1.0; Copyright (C) 2026 Lingye.\n"
         "Third-party notices are included in the distributions.\n"
     )
 

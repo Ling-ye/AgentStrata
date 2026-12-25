@@ -120,12 +120,15 @@ def extract_zip(source: Path, destination: Path, *, suffixes: set[str]) -> None:
         raise GenerationError("无法读取 ZIP 压缩包") from exc
 
 
+RASTER_FORMATS = ("PNG", "JPEG", "WEBP")
+
+
 def image_info(path: Path) -> tuple[int, int]:
     from PIL import Image
 
     try:
-        with Image.open(path) as img:
-            if img.format not in {"PNG", "JPEG", "WEBP"} or img.width * img.height > MAX_PIXELS:
+        with Image.open(path, formats=RASTER_FORMATS) as img:
+            if img.format not in RASTER_FORMATS or img.width * img.height > MAX_PIXELS:
                 raise GenerationError("图片仅支持 PNG/JPEG/WebP，最多 16777216 像素")
             size = img.size
             img.verify()
