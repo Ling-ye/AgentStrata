@@ -60,11 +60,11 @@ def owns_listener(pid: int, port: int) -> bool:
 
 class ProcessJob:
     """A supervisor-owned job; only explicit external-app launches may break away."""
-    def __init__(self):
+    def __init__(self, *, allow_breakaway=True):
         self.handle = win32job.CreateJobObject(None, "")
         limits = win32job.QueryInformationJobObject(self.handle, win32job.JobObjectExtendedLimitInformation)
         limits["BasicLimitInformation"]["LimitFlags"] = (
-            win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | win32job.JOB_OBJECT_LIMIT_BREAKAWAY_OK)
+            win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | (win32job.JOB_OBJECT_LIMIT_BREAKAWAY_OK if allow_breakaway else 0))
         win32job.SetInformationJobObject(self.handle, win32job.JobObjectExtendedLimitInformation, limits)
 
     def spawn(self, command, *, cwd, env, output):

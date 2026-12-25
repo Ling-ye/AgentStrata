@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 from io import BytesIO
 import json
+import sys
 import wave
 
 import pytest
@@ -354,3 +355,78 @@ def test_audio_transport_uses_bearer_without_forwarding_proxy(monkeypatch):
     Response.status_code = 302
     with pytest.raises(ValueError):
         endpoint.generate("test", "a" * 64)
+
+
+def test_hazel_can_enter_local_model_with_configured_windows_cli(tmp_path, monkeypatch):
+    exe = tmp_path / "codex.exe"
+    exe.touch()
+    monkeypatch.setenv("AGENTSTRATA_WINDOWS_CODEX_BIN", str(exe))
+    store = model_store(tmp_path)
+    before = store.read()
+
+    async def exercise():
+        async with codex.local_model(tmp_path, tmp_path) as env:
+            model = resolve_binding("chat", document=store.read(), environment=env)
+            assert model.model == codex.MODEL and model.reasoning_effort == codex.EFFORT
+            assert model.api_key == env[codex.KEY]
+            assert model.base_url.startswith("http://127.0.0.1:")
+
+    asyncio.run(exercise())
+    assert store.read() == before
+
+
+def test_hazel_windows_codex_discovery(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from chatcopilot.external_tools.codex_service import native_host
+
+    exe = tmp_path / "app/resources/codex.exe"
+    exe.parent.mkdir(parents=True)
+    exe.touch()
+    monkeypatch.setattr(native_host.shutil, "which", lambda name: str(exe) if name == "codex.exe" else None)
+    assert native_host.executable("") == (exe.resolve(), "path")
+    with pytest.raises(ValueError, match="absolute_path"):
+        native_host.executable("relative/codex.exe")
+
+    monkeypatch.setattr(native_host.shutil, "which", lambda _: None)
+    monkeypatch.setenv("SystemRoot", str(tmp_path))
+
+    def probe(command, **kwargs):
+        assert "Get-AppxPackage -Name OpenAI.Codex" in command[-1] and kwargs["check"]
+        return SimpleNamespace(stdout=str(tmp_path).encode("utf-8-sig"))
+
+    monkeypatch.setattr(native_host.subprocess, "run", probe)
+    assert native_host.executable("") == (exe.resolve(), "desktop")
+
+
+def test_hazel_npm_wrapper_is_resolved_not_executed(tmp_path, monkeypatch):
+    from chatcopilot.external_tools.codex_service import native_host
+
+    monkeypatch.setattr(native_host.platform, "machine", lambda: "AMD64")
+    shim = tmp_path / "codex.cmd"
+    shim.touch()
+    package = tmp_path / "node_modules/@openai/codex"
+    payload = package / "vendor/x86_64-pc-windows-msvc/bin/codex.exe"
+    payload.parent.mkdir(parents=True)
+    payload.touch()
+    meta = package / "package.json"
+    meta.write_text(json.dumps({"name": "@openai/codex", "bin": {"codex": "bin/codex.js"}}))
+    assert native_host.executable(str(shim)) == (payload.resolve(), "configured")
+    meta.write_text("{}")
+    with pytest.raises(ValueError, match="unknown_windows_codex_launcher"):
+        native_host.executable(str(shim))
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows process job")
+def test_hazel_voice_job_disallows_breakaway_without_changing_default():
+    from contextlib import closing
+    import win32job
+    from chatcopilot.core.windows_process import ProcessJob
+
+    def flags(job):
+        info = win32job.QueryInformationJobObject(job.handle, win32job.JobObjectExtendedLimitInformation)
+        return info["BasicLimitInformation"]["LimitFlags"]
+
+    with closing(ProcessJob()) as default, closing(ProcessJob(allow_breakaway=False)) as voice_job:
+        assert flags(default) & win32job.JOB_OBJECT_LIMIT_BREAKAWAY_OK
+        assert not flags(voice_job) & win32job.JOB_OBJECT_LIMIT_BREAKAWAY_OK
+        assert flags(voice_job) & win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE

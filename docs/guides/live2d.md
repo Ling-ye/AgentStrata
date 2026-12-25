@@ -291,6 +291,8 @@ python scripts/check_vtuber_compat.py
 默认保留应用的聊天模型。若要让本机 Codex CLI 提供单次推理，显式追加
 `--codex-home $AuthorizedCodexHome`，指定获准使用的登录目录。只在该模式下临时选择
 `gpt-6.2-sol` 和 `medium`，涉及该账号的模型用量。LangGraph 继续持有对话和工具权限。
+Windows 会依次查找 PATH 中的原生程序、受支持的官方 npm 启动器和桌面版 Codex。
+如需指定程序，在启动前将环境变量 `AGENTSTRATA_WINDOWS_CODEX_BIN` 设为本机 `codex.exe` 的绝对路径。
 正常退出恢复原聊天绑定。异常中断后，下次以相同选项启动会先检查恢复记录；如发现同一配置被其他程序编辑，保留现场，先核对模型设置。
 
 网页只连接本机，启动链接一次有效。原网页的连接徽章使用上游兼容名称，实际请求由
