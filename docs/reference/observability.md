@@ -78,7 +78,9 @@ Gateway 运行进程持续写入独立的 `observability/index.sqlite3` 和按�
 - `GET /api/bots/{instance_id}/gateway-observation/runs/{run_id}/events?after=...&limit=...`：按序号增量读取，默认 200 条、最多 500 条。
 - `GET /api/bots/{instance_id}/gateway-observation/runs/{run_id}/details/{body_id}`：按需读取当前实例、当前任务范围内的不透明正文引用。
 
-Console 只读查询观测索引，不复制整份 Gateway 业务状态库，也不受旧 64 MiB 状态快照上限约束。目录、数据库及正文校验 owner、私有权限、普通文件与链接边界；读取使用有界查询和 no-follow descriptor。响应带来源、时间、配置版本、完整性或正文留存状态，并使用 `Cache-Control: no-store`。无法安全读取时返回脱敏错误。Console 不创建 Agent、连接插件、调用模型或推进 writer generation。
+Console 解析实例的状态目录，通过 Gateway 的 [ObservationReader](../../src/chatcopilot/gateway/observation_queries.py) 查询观测索引。任务分页、阶段配置、归档和留存图片的归属校验由 Gateway 负责。修复入口只把实例目录和任务标识交给 [Harness 取证入口](../../src/chatcopilot/harness/gateway_adapter.py)。
+
+查询不复制整份 Gateway 业务状态库，也不受旧 64 MiB 状态快照上限约束。目录、数据库及正文校验 owner、私有权限、普通文件与链接边界；读取使用有界查询和 no-follow descriptor。响应带来源、时间、配置版本、完整性或正文留存状态，并使用 `Cache-Control: no-store`。无法安全读取时返回脱敏错误。Console 不创建 Agent、连接插件、调用模型或推进 writer generation。
 
 接口中的 `layer` 继续使用既有配置与观测分组标识；实体 ID、配置指纹和历史快照保持原有含义。任务事件的 `data.runtime_layer/operation/flow_version` 表达四层职责和交接阶段，`source/target` 随 metadata 持久化，开始/结束正文仍经既有不透明引用按需读取。新增字段不触发数据库或历史记录迁移。
 

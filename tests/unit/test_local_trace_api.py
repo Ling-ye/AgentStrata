@@ -32,7 +32,7 @@ def test_gateway_trace_http_is_run_bound_and_not_cached(tmp_path, monkeypatch):
         store.set_meta("trace:" + name, ref)
         references.append(ref)
     monkeypatch.setattr(architecture, "get_instance", lambda _: SimpleNamespace(instance_id="fixture"))
-    monkeypatch.setattr(gateway_observability, "reader", lambda _: store)
+    monkeypatch.setattr(gateway_observability, "state_root", lambda _: store.anchor)
     app = FastAPI()
     app.include_router(architecture.router)
     with TestClient(app) as client:

@@ -89,15 +89,15 @@ class Applications:
                 try:
                     from console.control.gateway_observability import reader
                     observed = reader(inst)
-                    if observed.database.exists():
-                        meta = observed.meta("loaded_configuration") or {}
-                        status = observed.meta("runtime_status") or {}
+                    if observed.indexed:
+                        meta = observed.loaded_metadata() or {}
+                        status = observed.runtime_status()
                         stopped = (status.get("state") == "stopped" and meta.get("generation") is not None
                                    and status.get("generation") == meta["generation"]
                                    and status.get("observed_at", 0) >= meta.get("observed_at", 0))
                         row["state"]["process"] = "stopped" if stopped else "online" if 0 <= time.time() - meta.get("observed_at", 0) < 15 else "unobserved"
-                        from chatcopilot.gateway.observation_queries import history, RunFilter
-                        latest = history(observed, RunFilter(limit=1))["runs"]
+                        from chatcopilot.gateway.observation_queries import RunFilter
+                        latest = observed.history(RunFilter(limit=1))["runs"]
                         if latest:
                             row["last_activity"] = latest[0].get("updated_at") or latest[0].get("created_at")
                 except (ValueError, OSError, RuntimeError):

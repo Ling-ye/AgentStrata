@@ -978,6 +978,7 @@ def test_product_definition_snapshot_hashes_each_selected_execution_layer() -> N
 
 @pytest.mark.parametrize("changed_module", [
     "chatcopilot.core.group_journal_format",
+    "chatcopilot.core.group_journal_store",
     "chatcopilot.middleware.acp.agent_bridge",
     "chatcopilot.middleware.runtime.task_storage",
     "chatcopilot.middleware.runtime.task_projection",

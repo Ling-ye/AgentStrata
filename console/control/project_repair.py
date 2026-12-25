@@ -9,7 +9,7 @@ from uuid import UUID
 from chatcopilot.core.private_sqlite import json_text
 from chatcopilot.core.source_snapshot import git_output, manifest_digest, source_manifest
 from chatcopilot.harness.evaluation_adapter import ServiceEvaluator
-from chatcopilot.harness.gateway_adapter import task_source
+from chatcopilot.harness.gateway_adapter import read_task
 from console.control import gateway_observability, project_evaluation
 from console.control.application_development import Development
 from console.control.application_management import Management
@@ -97,7 +97,7 @@ def source(apps, row, kind, ident):
                 "请先导入与此运行端匹配的公开开发源码；保留原运行记录供核对"
             )
         instance = management.instance(row["id"])
-        value = task_source(gateway_observability.reader(instance), instance.instance_id, ident)
+        value = read_task(gateway_observability.state_root(instance), instance.instance_id, ident)
         selected = qq_sources.resolve(apps.manager(), row["project_id"])
         version = (value["evidence"].get("configuration") or {}).get("application_version")
         if (

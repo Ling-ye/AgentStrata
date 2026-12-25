@@ -416,6 +416,16 @@ def test_four_layer_baseline_allows_supporting_systems_and_structured_ports(
     assert checker._graph_checks() == {}
 
 
+def test_console_cannot_import_the_observation_store(runtime_architecture_workspace):
+    checker = runtime_architecture_workspace
+    source = checker.ROOT / "console/control/query.py"
+    source.parent.mkdir(parents=True)
+    source.write_text("from chatcopilot.gateway.observation_store import ObservationStore\n")
+    assert checker.check_rules()["console_uses_observation_queries"] == {
+        "console/control/query.py": ["chatcopilot.gateway.observation_store"]
+    }
+
+
 def test_isolated_agent_evaluation_does_not_require_channel_or_gateway_sources(
     runtime_architecture_workspace,
 ) -> None:

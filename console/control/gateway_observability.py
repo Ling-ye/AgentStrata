@@ -13,9 +13,7 @@ from chatcopilot.core.observability_redaction import (
 )
 from chatcopilot.core.inspection import public_configuration
 from chatcopilot.gateway.state_store import GatewayStateError
-from chatcopilot.gateway.observation_store import ObservationStore
-from chatcopilot.gateway import observation_queries
-from chatcopilot.gateway.observation_queries import RunFilter
+from chatcopilot.gateway.observation_queries import ObservationReader, RunFilter
 from console.control.instances import BotInstance
 from console.control.yaml_io import load_yaml_mapping_or_empty
 
@@ -46,51 +44,43 @@ def _safe(inst: BotInstance, payload: Any) -> Any:
     return {**safe, "instance_id": inst.instance_id, "sanitization_truncated": result.truncated}
 
 
-def reader(inst: BotInstance) -> ObservationStore:
+def state_root(inst: BotInstance) -> Path:
     root, _ = _context(inst)
     if root is None:
         raise ValueError("Gateway state root is not configured")
-    return ObservationStore(root)
+    return root
+
+
+def reader(inst: BotInstance) -> ObservationReader:
+    return ObservationReader(state_root(inst))
 
 
 def snapshot(inst: BotInstance, run_id: str | None = None, filters: RunFilter | None = None) -> dict[str, Any] | None:
     if inst.runtime_kind != "gateway":
         raise ValueError("Instance does not use Gateway")
-    store = reader(inst)
-    result = observation_queries.detail(store, run_id) if run_id else observation_queries.history(store, filters or RunFilter())
+    queries = reader(inst)
+    result = queries.detail(run_id) if run_id else queries.history(filters or RunFilter())
     return _safe(inst, result)
 
 
 def event_page(inst: BotInstance, run_id: str, after: int, limit: int) -> dict[str, Any] | None:
-    store = reader(inst)
-    if observation_queries.detail(store, run_id) is None:
+    result = reader(inst).event_page(run_id, after=after, limit=limit)
+    if result is None:
         return None
-    return _safe(inst, observation_queries.events(store, run_id, after=after, limit=limit))
+    _, page = result
+    return _safe(inst, page)
 
 
 def body(inst: BotInstance, run_id: str, body_id: str) -> dict[str, Any] | None:
-    store = reader(inst)
-    return _safe(inst, store.body(run_id, body_id))
+    return _safe(inst, reader(inst).body(run_id, body_id))
 
 
 def trace_record(inst: BotInstance, run_id: str, *, span_id: str = "", after: int = 0) -> dict[str, Any]:
-    from chatcopilot.core.trace_archive import TraceArchive
-    store = reader(inst)
-    if observation_queries.detail(store, run_id) is None:
-        raise ValueError("Run not found")
-    reference = store.meta("trace:" + run_id) or {"capture_state": "not_recorded"}
-    if not reference.get("trace_ref"):
-        return {**reference, "spans": []}
-    archive = TraceArchive(store.root / "traces")
-    kwargs = {"source": {"kind": "robot_task", "run_id": run_id}, "sha256": reference["sha256"]}
-    if span_id:
-        return archive.step(reference["trace_ref"], span_id, **kwargs)
-    return archive.summary(reference["trace_ref"], after=after, **kwargs)
+    return reader(inst).trace_record(run_id, span_id=span_id, after=after)
 
 
 def metrics(inst: BotInstance, filters: RunFilter) -> dict[str, Any]:
-    store = reader(inst)
-    return _safe(inst, observation_queries.metrics(store, filters))
+    return _safe(inst, reader(inst).metrics(filters))
 
 
 def inspection(inst: BotInstance, *, run_id: str | None = None, event_seq: int | None = None) -> dict[str, Any]:
@@ -113,26 +103,17 @@ def inspection(inst: BotInstance, *, run_id: str | None = None, event_seq: int |
     runtime_stopped = False
     try:
         if root is not None:
-            store = ObservationStore(root)
-            if store.database.exists():
-                loaded_meta = store.meta("loaded_configuration")
-                runtime_status = store.meta("runtime_status") or {}
+            queries = ObservationReader(root)
+            if queries.indexed:
+                loaded_meta = queries.loaded_metadata()
+                runtime_status = queries.runtime_status()
                 runtime_stopped = bool(loaded_meta and runtime_status.get("state") == "stopped"
                     and runtime_status.get("generation") == loaded_meta.get("generation")
                     and runtime_status.get("observed_at", 0) >= loaded_meta["observed_at"])
                 if loaded_meta:
-                    loaded = store.configuration(loaded_meta["config_id"])
+                    loaded = queries.configuration(loaded_meta["config_id"])
                 if run_id:
-                    record = observation_queries.detail(store, run_id)
-                    if record and record["run"].get("config_id"):
-                        key = record["run"]["config_id"]
-                        if event_seq is not None:
-                            page = observation_queries.events(store, run_id, after=event_seq - 1, limit=1)
-                            event = next((event for event in page["observations"] if event["seq"] == event_seq), None)
-                            if event is None:
-                                raise ValueError("Event does not belong to selected task")
-                            key = event["data"].get("configuration_id")
-                        execution = store.configuration(key) if key else None
+                    execution = queries.execution_configuration(run_id, event_seq)
     except (OSError, GatewayStateError) as exc:
         loaded = None
         errors.append({"source": "loaded", "code": type(exc).__name__, "message": "运行快照读取失败"})
@@ -169,34 +150,4 @@ def configuration_comparison(current, loaded, *, stale: bool) -> tuple[str, str]
 
 
 def retained_task_images(inst: BotInstance, run_id: str) -> list[bytes]:
-    """Only paths recorded by this run's trusted host, within this instance workspace."""
-    from chatcopilot.core.image_content import validate_image_bytes, HARD_IMAGE_INPUT_MAX_BYTES
-    from chatcopilot.core.private_sqlite import private_file
-    import os
-    store = reader(inst)
-    record = observation_queries.detail(store, run_id)
-    if not record or record["run"]["state"] not in {"completed", "failed", "aborted"}:
-        raise ValueError("image source is not a terminal bound run")
-    refs = store.meta("retained_resources:" + run_id) or []
-    if not refs or not inst.workspace_root:
-        return []
-    root = Path(inst.workspace_root).absolute()
-    images = []
-    for ref in refs:
-        path = Path(ref["path"])
-        if not path.is_relative_to(root) or path.resolve() != path:
-            raise ValueError("retained image escapes the bound workspace")
-        try:
-            before = private_file(path)
-        except FileNotFoundError:
-            continue
-        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as stream:
-            opened = os.fstat(stream.fileno())
-            if (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
-                raise ValueError("retained image changed")
-            data = stream.read(HARD_IMAGE_INPUT_MAX_BYTES + 1)
-        image = validate_image_bytes(data, declared_media_type=ref["media_type"], expected_sha256=ref["sha256"])
-        if image.size_bytes != ref["size_bytes"]:
-            raise ValueError("retained image size changed")
-        images.append(image.data)
-    return images
+    return reader(inst).retained_task_images(run_id, inst.workspace_root)

@@ -182,6 +182,11 @@ RULES = (
         forbidden=("chatcopilot.agent.subagents", "chatcopilot.botspec.registry"),
     ),
     Rule(
+        name="console_uses_observation_queries",
+        root=ROOT / "console",
+        forbidden=("chatcopilot.gateway.observation_store",),
+    ),
+    Rule(
         name="harness_uses_public_adapters",
         root=SRC / "harness",
         forbidden=("chatcopilot.evals", "chatcopilot.agent", "chatcopilot.external_tools", "chatcopilot.gateway"),

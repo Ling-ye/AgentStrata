@@ -181,7 +181,7 @@ def test_bounded_pruning_keeps_sequence_and_generation_monotonic(
     monkeypatch: pytest.MonkeyPatch,
     journal_api,
 ) -> None:
-    monkeypatch.setattr(journal_api, "_MAX_RECORDS", 3)
+    monkeypatch.setattr(journal_api.GroupConversationJournal, "_MAX_RECORDS", 3)
     workspace = _workspace(tmp_path)
     journal = journal_api.GroupConversationJournal(workspace, _conversation())
     for index in range(1, 6):
@@ -219,7 +219,7 @@ def test_byte_bounded_pruning_drops_oldest_utf8_record(
     one_record_payload = journal.path.read_bytes()
     byte_limit = len(one_record_payload)
     assert len(one_record_payload.decode("utf-8")) * 2 < byte_limit
-    monkeypatch.setattr(journal_api, "_MAX_JOURNAL_BYTES", byte_limit)
+    monkeypatch.setattr(journal_api.GroupConversationJournal, "_MAX_JOURNAL_BYTES", byte_limit)
 
     assert (
         journal.append(
@@ -251,7 +251,7 @@ def test_single_record_over_byte_limit_preserves_pair_and_reopens(
     journal = journal_api.GroupConversationJournal(workspace, _conversation())
     original_journal = journal.path.read_bytes()
     original_metadata = journal.metadata_path.read_bytes()
-    monkeypatch.setattr(journal_api, "_MAX_JOURNAL_BYTES", 512)
+    monkeypatch.setattr(journal_api.GroupConversationJournal, "_MAX_JOURNAL_BYTES", 512)
 
     with pytest.raises(journal_api.GroupConversationJournalError) as caught:
         journal.append(
@@ -273,13 +273,13 @@ def test_oversized_new_metadata_preserves_pair_before_any_replace(
     journal_api,
 ) -> None:
     journal = journal_api.GroupConversationJournal(_workspace(tmp_path), _conversation())
-    monkeypatch.setattr(journal_api, "_MAX_RECORDS", 1)
+    monkeypatch.setattr(journal_api.GroupConversationJournal, "_MAX_RECORDS", 1)
     for index in range(1, 10):
         assert _append(journal, index) == index
     original_journal = journal.path.read_bytes()
     original_metadata = journal.metadata_path.read_bytes()
     monkeypatch.setattr(
-        journal_api,
+        journal_api.GroupConversationJournal,
         "_MAX_METADATA_BYTES",
         len(original_metadata),
     )
@@ -393,3 +393,72 @@ def test_full_exchange_survives_reopen_while_context_is_bounded(tmp_path):
     assert latest == sequence and "[truncated]" in context
     assert len(context) < 65_000
     assert _records(reopened)[0]["assistant_text"] == assistant
+
+
+def test_acp_and_application_share_history_but_keep_distinct_record_policies(tmp_path):
+    workspace = _workspace(tmp_path)
+    acp = GroupConversationJournal(workspace, _conversation())
+    app = application_journal.GroupConversationJournal(workspace, _conversation())
+    user, reply = "问" * 12_001, "答" * 24_001
+    assert acp.append(identity=_identity(1), user_text=user, assistant_text=reply) == 1
+    assert app.append(identity=_identity(2), user_text=user, assistant_text=reply) == 2
+    first, second = _records(acp)
+    assert "exchange_id" not in first
+    assert first["user_text"] == user[:12_000 - 14] + "…[truncated]"
+    assert first["assistant_text"] == reply[:24_000 - 14] + "…[truncated]"
+    assert second["exchange_id"] is None
+    assert (second["user_text"], second["assistant_text"]) == (user, reply)
+    for journal, heading in ((acp, "当前 QQ 群"), (app, "当前群聊")):
+        history, latest = journal.context_since(1)
+        assert latest == 2
+        assert history.startswith(f"## {heading}的共享对话增量\n")
+        assert json.loads(history.splitlines()[-1])["user"] == user
+        assert journal.context_since(2) == ("", 2)
+
+
+def test_replaying_exchange_after_acp_append_is_idempotent_and_rejects_drift(tmp_path):
+    workspace = _workspace(tmp_path)
+    app = application_journal.GroupConversationJournal(workspace, _conversation())
+    exchange = dict(identity=_identity(1), user_text="hi", assistant_text="ok", exchange_id="out:1")
+    assert app.append(**exchange) == 1
+    assert _append(GroupConversationJournal(workspace, _conversation()), 2) == 2
+    pair = app.path.read_bytes(), app.metadata_path.read_bytes()
+    assert app.append(**exchange) == 1
+    with pytest.raises(application_journal.GroupConversationJournalError) as caught:
+        app.append(**{**exchange, "assistant_text": "changed"})
+    assert caught.value.code == "group_journal_exchange_conflict"
+    assert (app.path.read_bytes(), app.metadata_path.read_bytes()) == pair
+
+
+def test_only_application_interprets_exchange_ids_in_existing_records(tmp_path):
+    workspace = _workspace(tmp_path)
+    acp = GroupConversationJournal(workspace, _conversation())
+    _append(acp, 1)
+    _append(acp, 2)
+    records = _records(acp)
+    for record in records:
+        record["exchange_id"] = "duplicate"
+    payload = "".join(json.dumps(row) + "\n" for row in records).encode()
+    metadata = _metadata(acp)
+    metadata["journal_sha256"] = hashlib.sha256(payload).hexdigest()
+    acp.path.write_bytes(payload)
+    acp.metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+
+    reopened = GroupConversationJournal(workspace, _conversation())
+    assert reopened.context_since(0)[1] == 2
+    with pytest.raises(application_journal.GroupConversationJournalError) as caught:
+        application_journal.GroupConversationJournal(workspace, _conversation())
+    assert caught.value.code == "group_journal_invalid"
+
+
+@pytest.mark.parametrize("api,code", [
+    (journal_module, "group_journal_unavailable"),
+    (application_journal, "group_journal_unsafe_storage"),
+])
+def test_journal_open_failure_preserves_each_entrypoint_error(tmp_path, api, code):
+    journal = api.GroupConversationJournal(_workspace(tmp_path), _conversation())
+    journal.path.unlink()
+    journal.path.symlink_to(tmp_path / "missing")
+    with pytest.raises(api.GroupConversationJournalError) as caught:
+        journal.context_since(0)
+    assert caught.value.code == code

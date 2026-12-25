@@ -306,5 +306,5 @@ def test_catalog_stop_marker_belongs_to_current_loaded_generation(applications, 
     store.set_meta("loaded_configuration", {"generation": 7, "observed_at": now})
     store.set_meta("runtime_status", {"state": "stopped", "generation": stop_generation, "observed_at": now + stop_offset})
     applications._discover = lambda: [BotInstance("test-app", str(tmp_path / "bot.yaml"), runtime_kind="gateway")]
-    monkeypatch.setattr(gateway_observability, "reader", lambda _: store)
+    monkeypatch.setattr(gateway_observability, "state_root", lambda _: store.anchor)
     assert applications.catalog()[0]["state"]["process"] == expected

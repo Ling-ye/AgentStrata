@@ -13,7 +13,7 @@ import pytest
 from chatcopilot.contracts.agent import ContextSnapshotPrepared, LlmCallStarted, LlmCallFinished, ToolStarted, ToolFinished
 from chatcopilot.contracts.gateway import ChannelAccountRef, ConversationRef
 from chatcopilot.botspec.inspection import configuration_projection
-from chatcopilot.gateway.observation_queries import RunFilter, detail, events, history, metrics
+from chatcopilot.gateway.observation_queries import ObservationReader, RunFilter, detail, events, history, metrics
 from chatcopilot.gateway.observation_runtime import ObservationRecorder
 from chatcopilot.gateway.observation_store import BODY_LIMIT, ObservationStore, RETENTION_SECONDS
 from chatcopilot.gateway.observations import RunObserver
@@ -178,10 +178,50 @@ def test_reader_does_not_write_or_copy_authority(recorded, monkeypatch):
     reader = ObservationStore(state.root)
     monkeypatch.setattr('chatcopilot.gateway.read_model._MAX_SNAPSHOT_BYTES', 1)
     assert detail(reader, run)['run']['state'] == 'completed'
+    assert ObservationReader(state.root).detail(run)['run']['state'] == 'completed'
     assert before == {path.name: path.read_bytes() for path in state.root.iterdir() if path.is_file()}
     assert index_before == recorder.store.database.read_bytes()
     with pytest.raises(GatewayStateError):
         reader.set_meta('bad', {})
+
+
+def test_observation_reader_does_not_initialize_a_missing_index(tmp_path):
+    root = tmp_path / "missing"
+    reader = ObservationReader(root)
+    assert not reader.indexed
+    assert not root.exists()
+
+
+def test_retained_images_require_matching_terminal_run_workspace_and_digest(recorded, tmp_path):
+    from chatcopilot.core.image_content import ImageContentError
+    from tests.unit.test_image_delivery_fixture import PNG
+
+    state, _, recorder = recorded
+    reader = ObservationReader(state.root)
+    run = make_run(recorded, complete=True)
+    other = make_run(recorded, "other", complete=True)
+    active = make_run(recorded, "active")
+    root = tmp_path / "workspace"
+    root.mkdir(mode=0o700)
+    path = root / "image.png"
+    path.write_bytes(PNG)
+    path.chmod(0o600)
+    ref = {"path": str(path), "sha256": hashlib.sha256(PNG).hexdigest(),
+           "media_type": "image/png", "size_bytes": len(PNG)}
+    recorder.store.set_meta("retained_resources:" + run, [ref])
+    recorder.store.set_meta("retained_resources:" + active, [ref])
+
+    assert reader.retained_task_images(run, str(root)) == [PNG]
+    assert reader.retained_task_images(other, str(root)) == []
+    with pytest.raises(ValueError, match="terminal bound run"):
+        reader.retained_task_images(active, str(root))
+    with pytest.raises(ValueError, match="escapes"):
+        reader.retained_task_images(run, str(tmp_path / "other-workspace"))
+    path.write_bytes(PNG[:-1] + b"!")
+    with pytest.raises(ImageContentError):
+        reader.retained_task_images(run, str(root))
+    path.unlink()
+    assert reader.retained_task_images(run, str(root)) == []
 
 
 @pytest.mark.parametrize('unsafe', ['file_mode', 'hardlink', 'symlink'])

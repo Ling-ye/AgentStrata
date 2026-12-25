@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from chatcopilot.contracts.agent import AgentContentDelta, AgentMessageObserved
 from chatcopilot.gateway.observations import RunObserver
 from console.backend.routes import architecture
-from console.control import observation_stream
+from console.control import gateway_observability, observation_stream
 from tests.unit.test_observation_workbench import make_run, recorded as _recorded
 
 
@@ -22,7 +22,7 @@ def test_durable_delta_pages_reconnect_and_late_terminal_events(recorded, monkey
     state, generation, recorder = recorded
     run_id = make_run(recorded, complete=True)
     observer = RunObserver(state, generation, run_id, agent_stage_span_id="host:actor")
-    monkeypatch.setattr(observation_stream, "reader", lambda _: recorder.store)
+    monkeypatch.setattr(gateway_observability, "state_root", lambda _: recorder.store.anchor)
     instance = SimpleNamespace(runtime_kind="gateway")
     first = AgentContentDelta(text="first", item_id="message", content_kind="message", trace_id=run_id,
         span_id="message", parent_span_id="actor", revision=1)
