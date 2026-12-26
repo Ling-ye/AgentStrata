@@ -10,7 +10,7 @@ import subprocess
 import threading
 import time
 import contextvars
-from contextlib import nullcontext
+from contextlib import nullcontext, suppress
 from typing import Any, Callable
 
 
@@ -263,8 +263,11 @@ class AppServerProcess:
                 pass
             for reader in self.readers:
                 reader.join(timeout=1)
-            for pipe in (self.process.stdin, self.process.stdout, self.process.stderr):
-                pipe.close()
+            # close() retries a buffered reply if the child exited during flush().
+            with self.write_lock, suppress(BrokenPipeError):
+                self.process.stdin.close()
+            self.process.stdout.close()
+            self.process.stderr.close()
 
 
 def run_app_server(command: list[str], *, cwd: Path, env: dict[str, str], prompt: str,

@@ -13,7 +13,7 @@ from chatcopilot.agent.runtimes.codex_app_server import AppServerProjector
 from chatcopilot.contracts.agent import AgentContentDelta, AgentMessageObserved, LlmCallFinished, SpanFinished, SpanUpdated
 from chatcopilot.contracts.cancellation import CancellationRequested
 from chatcopilot.core.agent_process import AgentProcessAdapter
-from chatcopilot.external_tools.codex_cli.app_server import CodexRpcError, run_app_server
+from chatcopilot.external_tools.codex_cli.app_server import AppServerProcess, CodexRpcError, run_app_server
 
 
 def projector(events, *, initial_usage=None):
@@ -357,3 +357,12 @@ def test_duplex_requests_do_not_block_refresh_and_idle_connection_reuses(tmp_pat
         release.set()
         for item in connection:
             item.__exit__(None, None, None)
+
+
+def test_app_server_closes_all_pipes_after_failed_flush(tmp_path):
+    with AppServerProcess([sys.executable, "-c", "pass"], cwd=tmp_path, env=dict(os.environ),
+                          timeout_seconds=5, on_notification=lambda *_: None, on_poll=lambda: None) as rpc:
+        rpc.process.wait(timeout=5)
+        with pytest.raises(BrokenPipeError):
+            rpc.send({"id": "late-reply", "result": {}})
+    assert all(stream.closed for stream in (rpc.process.stdin, rpc.process.stdout, rpc.process.stderr))
