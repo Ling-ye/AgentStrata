@@ -215,7 +215,10 @@ def test_ci_extensions_use_shared_checks_and_conservative_scope_outputs():
     assert "-RuntimePayload" in package["run"]
     producer = workflow["jobs"]["native-runtime-payload"]
     assert producer["needs"] == "public-boundary" and "outputs.package == 'true'" in producer["if"]
-    assert any("prepare-runtime.py" in step.get("run", "") for step in producer["steps"])
+    assert any("prepare-runtime.py --ci-package" in step.get("run", "") for step in producer["steps"])
+    installed = next(s for s in windows["steps"] if "smoke-installed.cjs" in s.get("run", ""))
+    assert windows["steps"].index(installed) > windows["steps"].index(package)
+    assert installed["if"] == package["if"] and not installed.get("continue-on-error")
     assert "secrets." not in str(producer)
     scope = next(s for s in workflow["jobs"]["public-boundary"]["steps"] if s.get("id") == "scope")
     assert "scripts/ci_scope.py" in scope["run"] and "--github-output" in scope["run"]

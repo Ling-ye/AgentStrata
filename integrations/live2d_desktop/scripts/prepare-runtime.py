@@ -63,13 +63,12 @@ def main():
     from chatcopilot.core.install_artifacts import download, extract_archive, sha256
     from chatcopilot.deployment.runtime_package import export_runtime
     from chatcopilot.deployment.windows_wheels import prepare_host_wheels
-    from chatcopilot.deployment.runtime_requirements import prepare_runtime_requirements
     from chatcopilot.deployment.windows_python_inputs import prepare_native_python_inputs
     from chatcopilot.deployment.windows_mcp_inputs import prepare_native_mcp_inputs
     from chatcopilot.deployment.windows_plugin_inputs import LOCK as PLUGIN_LOCK, MEMBER as PLUGIN_INPUTS, prepare_native_plugin_inputs, stage_native_plugin_projects
-    from chatcopilot.deployment.windows_dependencies import MEMBER as DEPENDENCIES, build_dependency_declarations
-    from chatcopilot.deployment.application_bundle import MANIFEST, read_bundle
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ci-package", action="store_true",
+        help="Verify and package this checkout's pinned inputs for CI without authorizing runtime startup")
     parser.add_argument("--source", type=Path, help="Frozen application checkout for a Studio installer")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--build-root", type=Path, required=True)
@@ -85,6 +84,10 @@ def main():
     parser.add_argument("--plugin-projecthouse", type=Path, help="Both original pinned backend/frontend Git TARs; patches come only from the frozen source")
     parser.add_argument("--plugin-project-lab", type=Path, help="Existing empty private lab for inert project file staging; never an installation root")
     args = parser.parse_args()
+    if args.ci_package:
+        if args.source is not None:
+            parser.error("--ci-package only accepts the current checkout")
+        args.source = ROOT
     if args.source:
         from chatcopilot.core.source_snapshot import source_manifest
         from studio.delivery import native_inputs
@@ -98,6 +101,13 @@ def main():
         package = export_runtime(args.source, args.output, members=frozen)
     else:
         package = export_runtime(ROOT, args.output)
+    if args.ci_package:
+        from ci_inputs import prepare_ci_inputs
+        files = prepare_ci_inputs(args.build_root, args.output, package)
+        finish_package(args, package, files)
+        print("CI package verified: installation acceptance and runtime execution remain blocked.")
+        return
+
     python_files = prepare_native_python_inputs(args.output, package["source_manifest"], metadata=args.python_metadata)
     mcp_files = prepare_native_mcp_inputs(args.output,package["source_manifest"],package["bot_relative"],
         source_archive=args.mcp_source_archive,python_archive=args.mcp_python_archive,wheel_cache=args.mcp_wheelhouse)
@@ -150,13 +160,23 @@ def main():
     files = {path.relative_to(args.output).as_posix(): sha256(path)
              for directory in (args.output / "vtuber", wheels) for path in directory.rglob("*") if path.is_file()}
     files["vtuber-requirements.lock"] = sha256(args.output / "vtuber-requirements.lock")
-    declarations = build_dependency_declarations(args.output / "source", package["source_manifest"], uv=Path(args.uv))
-    (args.output / DEPENDENCIES).write_bytes(declarations)
-    files[DEPENDENCIES] = hashlib.sha256(declarations).hexdigest()
     files.update(python_files)
     files.update(mcp_files)
     files.update(prepare_host_wheels(args.output, package["source_manifest"], cache=args.host_wheelhouse))
     files.update(plugin_files)
+    finish_package(args, package, files)
+
+
+def finish_package(args, package, files):
+    from chatcopilot.deployment.runtime_requirements import prepare_runtime_requirements
+    from chatcopilot.deployment.windows_dependencies import MEMBER as DEPENDENCIES, build_dependency_declarations
+    from chatcopilot.deployment.application_bundle import MANIFEST, read_bundle
+
+    if not args.uv:
+        raise ValueError("Prepare the locked uv build tool or pass --uv")
+    declarations = build_dependency_declarations(args.output / "source", package["source_manifest"], uv=Path(args.uv))
+    (args.output / DEPENDENCIES).write_bytes(declarations)
+    files[DEPENDENCIES] = hashlib.sha256(declarations).hexdigest()
     files.update(prepare_runtime_requirements(args.output, package["source_manifest"], package["bot_relative"], package["bot_id"]))
     artifact_manifest = args.output / "artifacts.json"
     artifact_manifest.write_text(json.dumps({"source_digest": package["source_digest"],

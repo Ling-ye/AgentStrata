@@ -38,7 +38,7 @@ jobs:
       - name: Prepare the source-bound native payload
         run: |
           uv sync --locked --extra agent --extra dev
-          .venv/bin/python integrations/live2d_desktop/scripts/prepare-runtime.py --build-root "$RUNNER_TEMP/live2d-native-build" --output "$RUNNER_TEMP/live2d-native-payload"
+          .venv/bin/python integrations/live2d_desktop/scripts/prepare-runtime.py --ci-package --build-root "$RUNNER_TEMP/live2d-native-build" --output "$RUNNER_TEMP/live2d-native-payload"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: live2d-native-runtime-payload
@@ -51,6 +51,11 @@ jobs:
     needs: [public-boundary, native-runtime-payload]
     if: ${{ !cancelled() && needs.public-boundary.outputs.desktop == 'true' && (needs.native-runtime-payload.result == 'success' || needs.native-runtime-payload.result == 'skipped') }}
     runs-on: windows-2025
+    # Compare source bytes with the Linux payload before packaging.
+    env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: "false"
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -85,6 +90,17 @@ jobs:
         if: ${{ needs.public-boundary.outputs.package == 'true' }}
         shell: pwsh
         run: ./integrations/live2d_desktop/scripts/build-windows.ps1 -BuildRoot "$env:RUNNER_TEMP\live2d-desktop" -RuntimePayload "$env:RUNNER_TEMP\live2d-native-payload"
+
+      - name: Verify ZIP and launch the installed Windows client
+        if: ${{ needs.public-boundary.outputs.package == 'true' }}
+        shell: pwsh
+        run: |
+          $build = Join-Path $env:RUNNER_TEMP 'live2d-desktop'
+          $zip = @(Get-ChildItem -LiteralPath "$build/release" -Filter '*.zip' -File)
+          if ($zip.Count -ne 1) { throw 'Expected one Windows desktop ZIP' }
+          python -c "import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); sys.exit(z.testzip() or int('resources/runtime-payload/application.json' not in z.namelist()))" $zip[0].FullName
+          if ($LASTEXITCODE) { throw 'Windows ZIP validation failed' }
+          node "$build/scripts/smoke-installed.cjs"
 
   public-boundary:
     name: Public repository boundary

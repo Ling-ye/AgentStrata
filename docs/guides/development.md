@@ -92,8 +92,13 @@ Python 使用固定 uv 版本和 `uv sync --locked`；前端使用 `npm ci`。VT
 这些检查本地使用同一脚本，不能替代真实语音和模型验收。
 Windows 2025 job 执行原生 Python 的存储与进程边界测试，以及桌面 TypeScript 单测、受控页面
 Electron smoke。日常使用 `integrations/live2d_desktop/scripts/build-windows.ps1 -VerifyOnly`。
-手动完整 CI 先在 Linux 冻结公开源码与上游前端载荷，再交给 Windows 构建 x64 安装包；
-构建必须显式提供匹配的 `-RuntimePayload`。原生存储测试用 `--confcutdir=tests/unit` 独立运行，
+手动完整 CI 通过 `prepare-runtime.py --ci-package` 冻结当前提交的公开源码，在 Linux 上按锁文件
+下载并复核 Python 元数据、宿主与 MCP 依赖、插件原始 wheel 和项目归档。运行声明保留
+`incomplete`，不执行未获准的供应方构建或授予运行权限。上游前端构建由 VTuber 任务单独验证。
+Windows 使用匹配的 `-RuntimePayload` 构建 x64 EXE 和 ZIP，在临时机器上静默安装 EXE，
+回读安装后的源码与依赖摘要，启动已安装的客户端，验证设置窗口和表单交互。安装包不发布。
+这项检查不准备模型、加载角色或验收对话。
+原生存储测试用 `--confcutdir=tests/unit` 独立运行，
 不加载 Linux Eval 的开发测试宿主。上述 job 不调用真实模型或实体麦克风，也不证明完整
 应用实机验收；相关证据另行记录。Windows 检查不包含在 Linux `full` 中。
 前端检查通过 Vite runner 在内存加载配置，避免向 Harness 的只读依赖目录写入配置 bundle；
